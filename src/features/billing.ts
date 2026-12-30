@@ -4,9 +4,9 @@ import type { Concept, PaymentMethod } from "@/db/schema";
 import { type Allocation, type Consumption, type Rates, type Share, allocateBill } from "@/domain/allocation";
 import { type IsoDate, type Period, addDays, addPeriods, dateIn, daysInPeriod, firstDay, lastDay } from "@/domain/dates";
 import { occupiedDays, rentForPeriod } from "@/domain/proration";
-import { money, monthYear, plural } from "@/lib/format";
+import type { I18n, Message, Text } from "@/lib/i18n";
 import { type Ctx, RuleError, inTransaction, logActivity } from "./context";
-import { listCharges } from "./ledger";
+import { type ChargeRow, listCharges } from "./ledger";
 
 export type Contract = typeof contracts.$inferSelect;
 export type Bill = typeof epmBills.$inferSelect;
@@ -40,7 +40,7 @@ function writeRent(ctx: Ctx, contract: Contract, chargeId: number, period: Perio
         chargeId,
         concept: "rent",
         period,
-        detail: part.days === 30 ? "Mes completo" : `${plural(part.days, "día", "días")} de 30`,
+        detail: part.days === 30 ? { text: "Mes completo" } : { text: "{days} de 30", params: { days: { count: part.days, noun: "day" } } },
         quantity: part.days,
         unitRate: part.monthlyRent,
         amount: part.amount,
@@ -162,20 +162,22 @@ const SHARED_CONCEPTS = ["fixed", "cleaning", "lighting"] as const;
 /** Writes one share of a bill as charge lines, each with the numbers behind it. */
 export function writeUtilities(
   ctx: Ctx,
-  input: { chargeId: number; period: Period; share: Share; rates: Rates; consumption: Consumption; days: number; note?: string },
+  input: { chargeId: number; period: Period; share: Share; rates: Rates; consumption: Consumption; days: number; ratesOf?: Period },
 ): void {
-  const { chargeId, period, share, rates, consumption, days, note } = input;
+  const { chargeId, period, share, rates, consumption, days, ratesOf } = input;
   const rows: (typeof chargeItems.$inferInsert)[] = [];
-  const add = (concept: Concept, detail: string, quantity: number, unitRate: number, amount: number) => {
+  const month = ratesOf ?? period;
+  const detailOf = (known: Text, estimated: Text): Message => ({ text: ratesOf ? estimated : known, params: { days: { count: days, noun: "day" }, month: { month } } });
+  const add = (concept: Concept, detail: Message, quantity: number, unitRate: number, amount: number) => {
     if (amount === 0 && quantity === 0) return;
-    rows.push({ chargeId, concept, period, detail: note ? `${detail}. ${note}` : detail, quantity, unitRate, amount });
+    rows.push({ chargeId, concept, period, detail, quantity, unitRate, amount });
   };
   for (const concept of METERED_CONCEPTS) {
     const used = consumption[concept === "sewer" ? "water" : concept];
-    if (used > 0) add(concept, "Consumo del contador", used, rates[concept], share[concept]);
+    if (used > 0) add(concept, detailOf("Consumo del contador", "Consumo del contador. Tarifa de {month}"), used, rates[concept], share[concept]);
   }
   for (const concept of SHARED_CONCEPTS) {
-    add(concept, `Parte de ${plural(days, "día", "días")}`, days, share[concept] / Math.max(1, days), share[concept]);
+    add(concept, detailOf("Parte de {days}", "Parte de {days}. Tarifa de {month}"), days, share[concept] / Math.max(1, days), share[concept]);
   }
   if (rows.length > 0) ctx.db.insert(chargeItems).values(rows).run();
 }
@@ -238,14 +240,16 @@ export function registerPayment(ctx: Ctx, input: PaymentInput): void {
     if (input.paidOn > tx.today) throw new RuleError("La fecha del pago no puede ser futura.");
     if (charge.balance <= 0) throw new RuleError("Este cobro ya está al día.");
     if (input.amount > charge.balance) {
-      throw new RuleError(`El pago supera el saldo. Lo máximo que puedes registrar es ${money(charge.balance)}.`);
+      throw new RuleError("El pago supera el saldo. Lo máximo que puedes registrar es {max}.", { max: { money: charge.balance } });
     }
     tx.db.insert(payments).values(input).run();
-    const kind = input.amount === charge.balance ? "Pago" : "Abono";
     logActivity(
       tx,
       "payment",
-      `${kind} de ${money(input.amount)} de ${charge.tenantName}, ${monthYear(charge.period)}`,
+      {
+        text: input.amount === charge.balance ? "Pago de {amount} de {name}, {month}" : "Abono de {amount} de {name}, {month}",
+        params: { amount: { money: input.amount }, name: charge.tenantName, month: { month: charge.period } },
+      },
       `/cobros/${charge.id}`,
     );
   });
@@ -257,20 +261,21 @@ export function voidPayment(ctx: Ctx, paymentId: number): void {
     if (!payment || payment.voidedOn) throw new RuleError("Ese pago ya estaba anulado.");
     tx.db.update(payments).set({ voidedOn: tx.today }).where(eq(payments.id, paymentId)).run();
     const charge = listCharges(tx.db, { id: payment.chargeId })[0]!;
-    logActivity(tx, "payment", `Pago anulado: ${money(payment.amount)} de ${charge.tenantName}`, `/cobros/${charge.id}`);
+    logActivity(tx, "payment", { text: "Pago anulado: {amount} de {name}", params: { amount: { money: payment.amount }, name: charge.tenantName } }, `/cobros/${charge.id}`);
   });
 }
 
 /** The WhatsApp text for one charge. The app only copies it, it never sends it. */
-export function reminderText(ctx: Ctx, chargeId: number): string {
-  const charge = listCharges(ctx.db, { id: chargeId })[0]!;
-  const name = charge.tenantName.split(" ")[0];
-  const lines = [
-    `Hola, ${name}. Este es tu cobro de ${monthYear(charge.period)} en ${charge.propertyName}, ${charge.unitCode}:`,
-    `Arriendo: ${money(charge.rent)}`,
-    ...(charge.services === "included" ? [`Servicios EPM de ${monthYear(addPeriods(charge.period, -1))}: ${money(charge.utilities)}`] : []),
-    ...(charge.paid > 0 ? [`Pagado: ${money(charge.paid)}`] : []),
-    `Saldo: ${money(charge.balance)}`,
-  ];
-  return lines.join("\n");
+export function reminderText({ t, money }: I18n, charge: ChargeRow): string {
+  return [
+    t("Hola, {name}. Este es tu cobro de {month} en {place}:", {
+      name: charge.tenantName.split(" ")[0]!,
+      month: { month: charge.period },
+      place: `${charge.propertyName}, ${charge.unitCode}`,
+    }),
+    `${t("Arriendo")}: ${money(charge.rent)}`,
+    ...(charge.services === "included" ? [`${t("Servicios EPM de {month}", { month: { month: addPeriods(charge.period, -1) } })}: ${money(charge.utilities)}`] : []),
+    ...(charge.paid > 0 ? [`${t("Pagado")}: ${money(charge.paid)}`] : []),
+    `${t("Saldo")}: ${money(charge.balance)}`,
+  ].join("\n");
 }

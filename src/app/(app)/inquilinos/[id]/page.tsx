@@ -1,21 +1,24 @@
 import { eq } from "drizzle-orm";
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { updateTenantAction } from "@/app/actions";
+import { ChargeBadge, ContractBadge } from "@/components/badges";
 import { ActionForm, DialogButton, TextField } from "@/components/form";
-import { ChargeBadge, ContractBadge, Empty, Facts, PageHeader, Panel, TableScroll, buttonClass, textLink } from "@/components/ui";
+import { Empty, Facts, PageHeader, Panel, TableScroll, buttonClass, textLink } from "@/components/ui";
 import { tenants } from "@/db/schema";
 import { listContracts } from "@/features/contracts";
 import { chargeState, listCharges } from "@/features/ledger";
-import { capitalize, maskDocument, money, monthYear, shortDate } from "@/lib/format";
+import { maskDocument } from "@/lib/format";
+import { capitalize } from "@/lib/i18n";
+import { getI18n, pageTitle } from "@/lib/language";
 import { idParam } from "@/lib/params";
 import { can } from "@/lib/roles";
 import { requireSession } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Inquilino" };
+export const generateMetadata = pageTitle("Inquilino");
 
 export default async function TenantPage({ params }: PageProps<"/inquilinos/[id]">) {
+  const { t, money, monthYear } = await getI18n();
   const { ctx, role } = await requireSession();
   const tenant = ctx.db.select().from(tenants).where(eq(tenants.id, idParam((await params).id))).get();
   if (!tenant) notFound();
@@ -25,17 +28,17 @@ export default async function TenantPage({ params }: PageProps<"/inquilinos/[id]
   return (
     <>
       <PageHeader
-        back={{ href: "/inquilinos", label: "Inquilinos" }}
+        back={{ href: "/inquilinos", label: t("Inquilinos") }}
         title={tenant.fullName}
         detail={tenant.occupation}
         actions={
           can(role, "contracts") && (
-            <DialogButton label="Editar contacto" title="Editar contacto" className={buttonClass("secondary")}>
-              <ActionForm action={updateTenantAction} submit="Guardar">
+            <DialogButton label={t("Editar contacto")} title={t("Editar contacto")} className={buttonClass("secondary")}>
+              <ActionForm action={updateTenantAction} submit={t("Guardar")}>
                 <input type="hidden" name="id" value={tenant.id} />
-                <TextField name="phone" label="Teléfono" defaultValue={tenant.phone} maxLength={20} />
-                <TextField name="email" label="Correo" type="email" defaultValue={tenant.email} />
-                <TextField name="occupation" label="Ocupación" defaultValue={tenant.occupation} maxLength={60} />
+                <TextField name="phone" label={t("Teléfono")} defaultValue={tenant.phone} maxLength={20} />
+                <TextField name="email" label={t("Correo")} type="email" defaultValue={tenant.email} />
+                <TextField name="occupation" label={t("Ocupación")} defaultValue={tenant.occupation} maxLength={60} />
               </ActionForm>
             </DialogButton>
           )
@@ -46,16 +49,16 @@ export default async function TenantPage({ params }: PageProps<"/inquilinos/[id]
           <Facts
             columns={4}
             items={[
-              ["Documento", maskDocument(tenant.documentNumber)],
-              ["Teléfono", tenant.phone],
-              ["Correo", tenant.email],
-              ["Cobros pagados", charges.length > 0 ? `${settled} de ${charges.length}` : "Sin cobros"],
+              [t("Documento"), maskDocument(tenant.documentNumber)],
+              [t("Teléfono"), tenant.phone],
+              [t("Correo"), tenant.email],
+              [t("Cobros pagados"), charges.length > 0 ? t("{a} de {b}", { a: settled, b: charges.length }) : t("Sin cobros")],
             ]}
           />
         </Panel>
-        <Panel title="Contratos">
+        <Panel title={t("Contratos")}>
           {contracts.length === 0 ? (
-            <Empty>No tiene contratos.</Empty>
+            <Empty>{t("No tiene contratos.")}</Empty>
           ) : (
             <TableScroll>
               <table className="data-table">
@@ -69,7 +72,7 @@ export default async function TenantPage({ params }: PageProps<"/inquilinos/[id]
                         <div className="text-ink-3">{row.contract.number}</div>
                       </td>
                       <td>
-                        {shortDate(row.contract.moveIn)} a {row.contract.moveOut ? shortDate(row.contract.moveOut) : "hoy"}
+                        {t("{from} a {to}", { from: { date: row.contract.moveIn }, to: row.contract.moveOut ? { date: row.contract.moveOut } : t("hoy") })}
                       </td>
                       <td>
                         <ContractBadge status={row.status} />
@@ -83,15 +86,15 @@ export default async function TenantPage({ params }: PageProps<"/inquilinos/[id]
           )}
         </Panel>
         {charges.length > 0 && (
-          <Panel title="Últimos cobros">
+          <Panel title={t("Últimos cobros")}>
             <TableScroll>
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Mes</th>
-                    <th className="num">Total</th>
-                    <th className="num">Saldo</th>
-                    <th>Estado</th>
+                    <th>{t("Mes")}</th>
+                    <th className="num">{t("Total")}</th>
+                    <th className="num">{t("Saldo")}</th>
+                    <th>{t("Estado")}</th>
                   </tr>
                 </thead>
                 <tbody>

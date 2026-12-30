@@ -33,5 +33,5 @@ export function demoCtx(today: IsoDate): Ctx {
     content = client.serialize();
     built.set(today, content);
   }
-  return { db: open(content).db, today, time: "10:00", actor: "Prueba" };
+  return { db: open(content).db, today, time: "10:00", actor: "admin" };
 }

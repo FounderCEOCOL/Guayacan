@@ -1,4 +1,4 @@
-export type Lang = "es" | "en";
+import type { Lang } from "@/lib/i18n";
 
 interface Content {
   title: string;
@@ -45,6 +45,7 @@ export const content: Record<Lang, Content> = {
       ["La vista previa de una salida es la salida", "La liquidación se calcula con la operación real dentro de una transacción que se revierte. Lo que ves es lo que se guarda."],
       ["Reglas separadas de la interfaz", "Los cálculos son funciones puras con sus propias pruebas. La base de datos repite las reglas críticas: un solo contrato vigente por unidad, facturas que suman."],
       ["Permisos en el servidor", "Cambia de perfil en el menú. Los botones desaparecen, y el servidor también rechaza la acción si alguien la envía a mano."],
+      ["Ataques como prueba", "Un script ataca la app siguiendo el OWASP Top 10 de 2025: inyección SQL, scripts escondidos, sesiones y permisos falsos. Si uno pasa, la prueba falla."],
     ],
     stackTitle: "Herramientas",
     stack: [
@@ -60,6 +61,7 @@ export const content: Record<Lang, Content> = {
       "El buzón de EPM es simulado. El lector de facturas y sus validaciones funcionan de verdad, con un formato propio de esta demo.",
       "Las tarifas son ilustrativas, no las que publica EPM. Guayacán no tiene relación con EPM.",
       "El formulario de correo y contraseña es decorativo: no envía ni guarda nada.",
+      "Los nombres, las direcciones y el texto de cada factura de EPM siguen en español cuando la app está en inglés.",
     ],
     madeBy: "Diseño y desarrollo",
   },
@@ -89,6 +91,7 @@ export const content: Record<Lang, Content> = {
       ["The exit preview is the exit", "The settlement is computed by running the real operation inside a transaction that rolls back. What you see is what gets saved."],
       ["Rules live apart from the interface", "Calculations are pure functions with their own tests. The database repeats the critical ones: one live contract per unit, bills that add up."],
       ["Permissions on the server", "Switch roles in the menu. The buttons disappear, and the server also refuses the action if someone sends it by hand."],
+      ["Attacks as tests", "A script attacks the app following the 2025 OWASP Top 10: SQL injection, hidden scripts, forged sessions and roles. If one gets through, the test fails."],
     ],
     stackTitle: "Tools",
     stack: [
@@ -104,7 +107,7 @@ export const content: Record<Lang, Content> = {
       "The EPM mailbox is simulated. The bill reader and its checks really work, on a layout made for this demo.",
       "Rates are illustrative, not the ones EPM publishes. Guayacán is not affiliated with EPM.",
       "The email and password form is decorative: it sends and stores nothing.",
-      "The app itself is in Spanish, the language of the people who would use it.",
+      "The names, the addresses and the text of each EPM bill stay in Spanish, as they would be in Medellín.",
     ],
     madeBy: "Design and development",
   },

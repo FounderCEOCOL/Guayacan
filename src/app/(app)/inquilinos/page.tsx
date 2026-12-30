@@ -1,18 +1,19 @@
 import { asc } from "drizzle-orm";
-import type { Metadata } from "next";
 import Link from "next/link";
 import { SearchBox } from "@/components/search-box";
 import { Badge, Empty, PageHeader, Panel, TableScroll, textLink } from "@/components/ui";
 import { tenants } from "@/db/schema";
 import { listContracts } from "@/features/contracts";
 import { listCharges } from "@/features/ledger";
-import { maskDocument, money } from "@/lib/format";
+import { maskDocument } from "@/lib/format";
+import { getI18n, pageTitle } from "@/lib/language";
 import { fold, one } from "@/lib/params";
 import { requireSession } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Inquilinos" };
+export const generateMetadata = pageTitle("Inquilinos");
 
 export default async function TenantsPage({ searchParams }: PageProps<"/inquilinos">) {
+  const { t, money } = await getI18n();
   const { ctx } = await requireSession();
   const search = one((await searchParams).buscar).slice(0, 60);
   const contracts = listContracts(ctx.db, ctx.today);
@@ -27,21 +28,21 @@ export default async function TenantsPage({ searchParams }: PageProps<"/inquilin
     .map((tenant) => ({ tenant, contract: contracts.find((row) => row.tenant.id === tenant.id), debt: debt.get(tenant.id) ?? 0 }));
   return (
     <>
-      <PageHeader title="Inquilinos" detail="Los documentos se muestran incompletos para cuidar los datos personales." actions={<SearchBox placeholder="Buscar por nombre" value={search} />} />
+      <PageHeader title={t("Inquilinos")} detail={t("Los documentos se muestran incompletos para cuidar los datos personales.")} actions={<SearchBox placeholder={t("Buscar por nombre")} value={search} />} />
       <Panel>
         {rows.length === 0 ? (
           <div className="pt-5">
-            <Empty>Nadie coincide con «{search}».</Empty>
+            <Empty>{t("Nadie coincide con «{search}».", { search })}</Empty>
           </div>
         ) : (
           <TableScroll>
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Nombre</th>
-                  <th>Contacto</th>
-                  <th>Unidad</th>
-                  <th className="num">Vencido</th>
+                  <th>{t("Nombre")}</th>
+                  <th>{t("Contacto")}</th>
+                  <th>{t("Unidad")}</th>
+                  <th className="num">{t("Vencido")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -64,10 +65,10 @@ export default async function TenantsPage({ searchParams }: PageProps<"/inquilin
                           <div className="text-ink-3">{contract.property.name}</div>
                         </>
                       ) : (
-                        <Badge tone="calm">{contract ? "Anterior" : "Sin contrato"}</Badge>
+                        <Badge tone="calm">{contract ? t("Anterior") : t("Sin contrato")}</Badge>
                       )}
                     </td>
-                    <td className="num">{owed > 0 ? <strong className="font-medium text-brick-ink">{money(owed)}</strong> : <span className="text-ink-3">Al día</span>}</td>
+                    <td className="num">{owed > 0 ? <strong className="font-medium text-brick-ink">{money(owed)}</strong> : <span className="text-ink-3">{t("Al día")}</span>}</td>
                   </tr>
                 ))}
               </tbody>

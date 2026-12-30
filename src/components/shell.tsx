@@ -1,16 +1,18 @@
 "use client";
 
-import { Building2, FileText, Gauge, History, Info, LogOut, Menu, ReceiptText, RotateCcw, Users, X, Zap } from "lucide-react";
+import { Building2, FileText, Gauge, History, Info, LogOut, type LucideIcon, Menu, ReceiptText, RotateCcw, Users, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
 import { changeRole, leavePreview, resetPreview } from "@/app/actions";
+import type { Text } from "@/lib/i18n";
 import { ROLES, ROLE_LABEL, type Role } from "@/lib/roles";
 import { ActionForm, DialogButton } from "./form";
 import { Logo } from "./logo";
 import { cx } from "./ui";
+import { useI18n } from "./language";
 
-const NAV = [
+const NAV: { href: string; label: Text; icon: LucideIcon; also?: string }[] = [
   { href: "/panel", label: "Panel", icon: Gauge },
   { href: "/inmuebles", label: "Inmuebles", icon: Building2, also: "/unidades" },
   { href: "/contratos", label: "Contratos", icon: FileText },
@@ -21,6 +23,7 @@ const NAV = [
 ];
 
 export function Sidebar({ role }: { role: Role }) {
+  const { t } = useI18n();
   const pathname = usePathname();
   const [openOn, setOpenOn] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -39,14 +42,14 @@ export function Sidebar({ role }: { role: Role }) {
           className="-mr-2 rounded-lg p-2 hover:bg-night-2 lg:hidden"
           aria-expanded={isOpen}
           aria-controls="menu"
-          aria-label={isOpen ? "Cerrar menú" : "Abrir menú"}
+          aria-label={isOpen ? t("Cerrar menú") : t("Abrir menú")}
           onClick={() => setOpenOn(isOpen ? null : pathname)}
         >
           {isOpen ? <X /> : <Menu />}
         </button>
       </div>
       <div id="menu" className={cx("flex-1 flex-col overflow-y-auto px-3 pb-4 lg:flex", isOpen ? "flex" : "hidden")}>
-        <nav aria-label="Principal" className="space-y-0.5">
+        <nav aria-label={t("Principal")} className="space-y-0.5">
           {NAV.map(({ href, label, icon: Icon, also }) => {
             const isActive = pathname.startsWith(href) || (also !== undefined && pathname.startsWith(also));
             return (
@@ -57,14 +60,14 @@ export function Sidebar({ role }: { role: Role }) {
                 className={cx(itemClass, "focus-visible:outline-bloom", isActive && "bg-night-2 text-white")}
               >
                 <Icon size={18} className={isActive ? "text-bloom" : ""} aria-hidden />
-                {label}
+                {t(label)}
               </Link>
             );
           })}
         </nav>
         <div className="mt-6 border-t border-white/15 pt-4 lg:mt-auto">
           <label htmlFor="role" className="block px-3 text-sm text-white/70">
-            Ver como
+            {t("Ver como")}
           </label>
           <select
             id="role"
@@ -75,29 +78,29 @@ export function Sidebar({ role }: { role: Role }) {
           >
             {ROLES.map((value) => (
               <option key={value} value={value}>
-                {ROLE_LABEL[value]}
+                {t(ROLE_LABEL[value])}
               </option>
             ))}
           </select>
           <Link href="/acerca" className={itemClass}>
-            <Info size={18} aria-hidden /> Cómo está hecho
+            <Info size={18} aria-hidden /> {t("Cómo está hecho")}
           </Link>
           <DialogButton
-            title="¿Reiniciar la demo?"
+            title={t("¿Reiniciar la demo?")}
             className={itemClass}
             label={
               <>
-                <RotateCcw size={18} aria-hidden /> Reiniciar datos
+                <RotateCcw size={18} aria-hidden /> {t("Reiniciar datos")}
               </>
             }
           >
-            <ActionForm action={resetPreview} submit="Reiniciar">
-              <p className="text-ink-2">Se borran tus cambios y vuelven los datos de ejemplo.</p>
+            <ActionForm action={resetPreview} submit={t("Reiniciar")}>
+              <p className="text-ink-2">{t("Se borran tus cambios y vuelven los datos de ejemplo.")}</p>
             </ActionForm>
           </DialogButton>
           <form action={leavePreview}>
             <button type="submit" className={itemClass}>
-              <LogOut size={18} aria-hidden /> Salir
+              <LogOut size={18} aria-hidden /> {t("Salir")}
             </button>
           </form>
         </div>

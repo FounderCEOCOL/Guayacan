@@ -4,7 +4,7 @@ import { cache } from "react";
 import { openSandbox } from "@/db/sandbox";
 import { todayInBogota } from "@/domain/dates";
 import type { Ctx } from "@/features/context";
-import { ROLE_LABEL, type Role, isRole } from "./roles";
+import { type Role, isRole } from "./roles";
 
 export const SESSION_COOKIE = "rentas_demo";
 
@@ -24,14 +24,15 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const db = openSandbox(sandboxId);
   if (!db || !isRole(role)) return null;
   const time = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit" }).format(new Date());
-  return { ctx: { db, today: todayInBogota(), time, actor: ROLE_LABEL[role] }, role, sandboxId };
+  return { ctx: { db, today: todayInBogota(), time, actor: role }, role, sandboxId };
 });
 
 export async function requireSession(): Promise<Session> {
   return (await getSession()) ?? redirect("/login?sesion=vencida");
 }
 
+export const isHttps = async (): Promise<boolean> => (await headers()).get("x-forwarded-proto") === "https";
+
 export async function saveSession(sandboxId: string, role: Role): Promise<void> {
-  const isHttps = (await headers()).get("x-forwarded-proto") === "https";
-  (await cookies()).set(SESSION_COOKIE, `${sandboxId}.${role}`, { httpOnly: true, sameSite: "lax", secure: isHttps, path: "/", maxAge: 60 * 60 * 12 });
+    (await cookies()).set(SESSION_COOKIE, `${sandboxId}.${role}`, { httpOnly: true, sameSite: "lax", secure: await isHttps(), path: "/", maxAge: 60 * 60 * 12 });
 }

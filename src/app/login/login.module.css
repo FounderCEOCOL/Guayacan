@@ -115,24 +115,8 @@
   }
 }
 
-.pause {
+.language {
   position: absolute;
   top: 1.25rem;
   right: 1.25rem;
-  display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
-  place-items: center;
-  border-radius: 50%;
-  background: rgb(9 26 19 / 0.38);
-  color: #fff;
-  backdrop-filter: blur(10px);
-  transition: background-color 0.16s;
-
-  &:hover {
-    background: rgb(9 26 19 / 0.62);
-  }
-  &:focus-visible {
-    outline-color: var(--color-bloom);
-  }
 }

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import type { Service } from "@/domain/allocation";
 import type { Period } from "@/domain/dates";
-import { SERVICE, SERVICE_UNIT, monthShort, monthYear, quantity } from "@/lib/format";
+import { SERVICE, SERVICE_UNIT } from "@/lib/format";
+import { useI18n } from "./language";
 
 type Month = { period: Period } & Record<Service, number>;
 const COLOR: Record<Service, string> = { energy: "bg-energy", water: "bg-water", gas: "bg-gas" };
@@ -11,6 +12,7 @@ const HEIGHT = 88;
 
 /** Each service has its own unit, so each one gets its own small chart. */
 export function ConsumptionChart({ months, hasGas }: { months: Month[]; hasGas: boolean }) {
+  const { t, quantity, monthYear, monthShort } = useI18n();
   const [active, setActive] = useState<number | null>(null);
   const shown = active ?? months.length - 1;
   const services: Service[] = hasGas ? ["energy", "water", "gas"] : ["energy", "water"];
@@ -21,7 +23,7 @@ export function ConsumptionChart({ months, hasGas }: { months: Month[]; hasGas: 
         return (
           <figure key={service}>
             <figcaption className="mb-3 text-sm text-ink-2">
-              {SERVICE[service]}{" "}
+              {t(SERVICE[service])}{" "}
               <strong className="ml-1 text-base text-ink">
                 {quantity(months[shown]![service])} {SERVICE_UNIT[service]}
               </strong>
@@ -32,7 +34,7 @@ export function ConsumptionChart({ months, hasGas }: { months: Month[]; hasGas: 
                 <button
                   key={month.period}
                   type="button"
-                  aria-label={`${SERVICE[service]}, ${monthYear(month.period)}: ${quantity(month[service])} ${SERVICE_UNIT[service]}`}
+                  aria-label={`${t(SERVICE[service])}, ${monthYear(month.period)}: ${quantity(month[service])} ${SERVICE_UNIT[service]}`}
                   onPointerEnter={() => setActive(index)}
                   onFocus={() => setActive(index)}
                   onBlur={() => setActive(null)}

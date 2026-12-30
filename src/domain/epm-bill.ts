@@ -1,3 +1,4 @@
+import { SpokenError } from "@/lib/i18n";
 import { type IsoDate, type Period, isIsoDate, periodOf } from "./dates";
 import type { BillCosts } from "./allocation";
 
@@ -37,7 +38,7 @@ export interface EpmBill {
   total: number;
 }
 
-export class EpmBillError extends Error {}
+export class EpmBillError extends SpokenError {}
 
 const SECTIONS = [
   { key: "energy", title: "ENERGIA", unit: "kWh" },
@@ -68,7 +69,7 @@ const slashDate = (date: IsoDate) => date.split("-").reverse().join("/");
 /** "1.234.567,89" → 1234567.89, "-$ 12.300" → -12300. */
 export function parseColombianNumber(text: string): number {
   const clean = text.replace(/[$\s]/g, "").replace(/\./g, "").replace(",", ".");
-  if (!/^-?\d+(\.\d+)?$/.test(clean)) throw new EpmBillError(`Valor ilegible en la factura: «${text.trim()}»`);
+  if (!/^-?\d+(\.\d+)?$/.test(clean)) throw new EpmBillError("Valor ilegible en la factura: «{text}»", { text: text.trim() });
   return Number(clean);
 }
 
@@ -114,20 +115,20 @@ export function renderEpmBill(bill: EpmBill): string {
 
 function header(text: string, label: string): string {
   const match = text.match(new RegExp(`^${label}:[ \\t]*(.+)$`, "mi"));
-  if (!match) throw new EpmBillError(`La factura no trae el dato «${label}»`);
+  if (!match) throw new EpmBillError("La factura no trae el dato «{label}»", { label });
   return match[1]!.trim();
 }
 
 function parseDate(text: string): IsoDate {
   const iso = text.trim().split("/").reverse().join("-");
-  if (!isIsoDate(iso)) throw new EpmBillError(`Fecha ilegible en la factura: «${text.trim()}»`);
+  if (!isIsoDate(iso)) throw new EpmBillError("Fecha ilegible en la factura: «{text}»", { text: text.trim() });
   return iso;
 }
 
 function section(text: string, title: string): string {
   const lines = text.split("\n");
   const start = lines.findIndex((line) => line.trim() === title);
-  if (start === -1) throw new EpmBillError(`La factura no trae la sección «${title}»`);
+  if (start === -1) throw new EpmBillError("La factura no trae la sección «{title}»", { title });
   const end = lines.findIndex((line, index) => index > start && line.trim() === "");
   return lines.slice(start + 1, end === -1 ? undefined : end).join("\n");
 }
@@ -136,7 +137,7 @@ function amount(block: string, label: string, fallback?: number): number {
   const match = block.match(new RegExp(`^[ \\t]*${label}\\.+[ \\t]*(.+)$`, "mi"));
   if (!match) {
     if (fallback !== undefined) return fallback;
-    throw new EpmBillError(`La factura no trae el valor «${label}»`);
+    throw new EpmBillError("La factura no trae el valor «{label}»", { label });
   }
   return parseColombianNumber(match[1]!.replace(/(kWh|m3)\s*$/i, ""));
 }
@@ -181,7 +182,7 @@ export function parseEpmBill(raw: string): EpmBill {
 
   const expected = billLinesTotal(bill);
   if (expected !== bill.total) {
-    throw new EpmBillError(`El total impreso (${pesos(bill.total)}) no coincide con la suma de los conceptos (${pesos(expected)})`);
+    throw new EpmBillError("El total impreso ({total}) no coincide con la suma de los conceptos ({expected})", { total: { money: bill.total }, expected: { money: expected } });
   }
   return bill;
 }

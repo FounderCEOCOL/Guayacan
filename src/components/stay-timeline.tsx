@@ -1,6 +1,6 @@
 import { type IsoDate, addDays, diffDays, maxDate } from "@/domain/dates";
-import { money, shortDate } from "@/lib/format";
 import { cx } from "./ui";
+import { getI18n } from "@/lib/language";
 
 interface Props {
   moveIn: IsoDate;
@@ -11,7 +11,8 @@ interface Props {
 }
 
 /** The whole stay on one line: entry, each agreed year with its rent, today and the exit. */
-export function StayTimeline({ moveIn, moveOut, plannedMoveOut, terms, today }: Props) {
+export async function StayTimeline({ moveIn, moveOut, plannedMoveOut, terms, today }: Props) {
+  const { money, t, shortDate } = await getI18n();
   const lastEnd = terms.at(-1)!.endDate;
   const end = moveOut ?? maxDate(lastEnd, maxDate(today, plannedMoveOut ?? today));
   const total = Math.max(1, diffDays(moveIn, end));
@@ -26,7 +27,7 @@ export function StayTimeline({ moveIn, moveOut, plannedMoveOut, terms, today }: 
         label: money(term.monthlyRent),
         style: term.startDate > today ? "bg-leaf text-leaf-ink" : "bg-brand text-white",
       })),
-    ...(isExtended ? [{ from: addDays(lastEnd, 1), to: end, label: "Prórroga", style: "bg-bloom text-ink" }] : []),
+    ...(isExtended ? [{ from: addDays(lastEnd, 1), to: end, label: t("Prórroga"), style: "bg-bloom text-ink" }] : []),
   ];
   const showToday = !moveOut && today >= moveIn;
   return (
@@ -34,14 +35,14 @@ export function StayTimeline({ moveIn, moveOut, plannedMoveOut, terms, today }: 
       <div className={cx("relative", showToday && "pt-7")}>
         {showToday && (
           <div className="absolute inset-y-0 z-10 w-0.5 bg-ink" style={{ left: `calc(${at(today)}% - 1px)` }}>
-            <span className={cx("absolute top-0 text-sm font-semibold", at(today) > 85 ? "right-2" : "left-2")}>Hoy</span>
+            <span className={cx("absolute top-0 text-sm font-semibold", at(today) > 85 ? "right-2" : "left-2")}>{t("Hoy")}</span>
           </div>
         )}
         <div className="relative h-9">
           {segments.map((segment) => (
             <div
               key={segment.from}
-              title={`${shortDate(segment.from)} a ${shortDate(segment.to)}: ${segment.label}`}
+              title={`${t("{from} a {to}", { from: { date: segment.from }, to: { date: segment.to } })}: ${segment.label}`}
               className={cx("absolute inset-y-0 flex items-center overflow-hidden rounded-md px-2.5 text-sm font-medium whitespace-nowrap tnum", segment.style)}
               style={{ left: `${at(segment.from)}%`, width: `calc(${at(segment.to) - at(segment.from)}% - 2px)` }}
             >
@@ -49,17 +50,17 @@ export function StayTimeline({ moveIn, moveOut, plannedMoveOut, terms, today }: 
             </div>
           ))}
           {plannedMoveOut && !moveOut && (
-            <div className="absolute -inset-y-1 w-0.5 bg-brick" style={{ left: `calc(${at(plannedMoveOut)}% - 1px)` }} title={`Salida anunciada: ${shortDate(plannedMoveOut)}`} />
+            <div className="absolute -inset-y-1 w-0.5 bg-brick" style={{ left: `calc(${at(plannedMoveOut)}% - 1px)` }} title={`${t("Salida anunciada")}: ${shortDate(plannedMoveOut)}`} />
           )}
         </div>
       </div>
       <div className="mt-2 flex justify-between gap-4 text-sm">
         <span>
-          <span className="block text-ink-3">Entrada</span>
+          <span className="block text-ink-3">{t("Entrada")}</span>
           <strong className="font-medium">{shortDate(moveIn)}</strong>
         </span>
         <span className="text-right">
-          <span className="block text-ink-3">{moveOut ? "Salida" : plannedMoveOut ? "Salida anunciada" : isExtended ? "Terminaba" : "Termina"}</span>
+          <span className="block text-ink-3">{moveOut ? t("Salida") : plannedMoveOut ? t("Salida anunciada") : isExtended ? t("Terminaba") : t("Termina")}</span>
           <strong className={cx("font-medium", plannedMoveOut && !moveOut && "text-brick-ink")}>{shortDate(moveOut ?? plannedMoveOut ?? lastEnd)}</strong>
         </span>
       </div>

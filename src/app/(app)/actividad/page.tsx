@@ -1,21 +1,23 @@
 import { desc, eq } from "drizzle-orm";
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, Empty, PageHeader, Panel, TableScroll, Tabs, textLink } from "@/components/ui";
 import { activity } from "@/db/schema";
-import { shortDate } from "@/lib/format";
+import type { Text } from "@/lib/i18n";
+import { getI18n, pageTitle } from "@/lib/language";
 import { one } from "@/lib/params";
+import { ACTOR_LABEL } from "@/lib/roles";
 import { requireSession } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Actividad" };
+export const generateMetadata = pageTitle("Actividad");
 
-const KINDS = { contract: "Contratos", payment: "Pagos", utilities: "Servicios", property: "Inmuebles", tenant: "Inquilinos" } as const;
+const KINDS = { contract: "Contratos", payment: "Pagos", utilities: "Servicios", property: "Inmuebles", tenant: "Inquilinos" } as const satisfies Record<string, Text>;
 type Kind = keyof typeof KINDS;
 
 export default async function ActivityPage({ searchParams }: PageProps<"/actividad">) {
+  const { t, say, shortDate } = await getI18n();
   const { ctx } = await requireSession();
   const wanted = one((await searchParams).tipo);
-  const kind = wanted in KINDS ? (wanted as Kind) : null;
+  const kind = Object.hasOwn(KINDS, wanted) ? (wanted as Kind) : null;
   const rows = ctx.db
     .select()
     .from(activity)
@@ -25,23 +27,23 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activid
     .all();
   return (
     <>
-      <PageHeader title="Actividad" detail="Quién hizo qué y cuándo. Este registro no se puede editar." />
+      <PageHeader title={t("Actividad")} detail={t("Quién hizo qué y cuándo. Este registro no se puede editar.")} />
       <div className="mb-4">
-        <Tabs items={[{ href: "/actividad", label: "Todo", active: !kind }, ...Object.entries(KINDS).map(([key, label]) => ({ href: `/actividad?tipo=${key}`, label, active: key === kind }))]} />
+        <Tabs label={t("Filtros")} items={[{ href: "/actividad", label: t("Todo"), active: !kind }, ...Object.entries(KINDS).map(([key, label]) => ({ href: `/actividad?tipo=${key}`, label: t(label), active: key === kind }))]} />
       </div>
       <Panel>
         {rows.length === 0 ? (
           <div className="pt-5">
-            <Empty>Sin actividad de este tipo.</Empty>
+            <Empty>{t("Sin actividad de este tipo.")}</Empty>
           </div>
         ) : (
           <TableScroll>
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Cuándo</th>
-                  <th>Qué pasó</th>
-                  <th>Quién</th>
+                  <th>{t("Cuándo")}</th>
+                  <th>{t("Qué pasó")}</th>
+                  <th>{t("Quién")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -54,14 +56,14 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activid
                     <td>
                       {row.link ? (
                         <Link href={row.link} className={textLink}>
-                          {row.summary}
+                          {say(row.summary)}
                         </Link>
                       ) : (
-                        row.summary
+                        say(row.summary)
                       )}
                     </td>
                     <td>
-                      <Badge tone="calm">{row.actor}</Badge>
+                      <Badge tone="calm">{t(ACTOR_LABEL[row.actor])}</Badge>
                     </td>
                   </tr>
                 ))}

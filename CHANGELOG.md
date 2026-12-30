@@ -4,6 +4,18 @@ Follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+- 2026-12-30 (`feat`): **Spanish and English.** A round button at the top right of the
+  login and of every page changes the whole app, history and lease document included, and
+  the browser remembers it. A link ending in `?lang=en` opens in English. It takes the
+  place of the video's pause button, which is gone, along with the closing line of the
+  login.
+- 2026-12-30 (`security`): **Reviewed against the OWASP Top 10 of 2025**, with a script
+  that attacks a running copy (`npm run attack`). Four things it found are fixed:
+  scripts injected into a page are now blocked by a one-time nonce, a whole IPv6 network
+  counts as one visitor, resetting the demo shares the limit of opening it, and an odd
+  filter name in the address no longer breaks the contracts page. Malformed requests get
+  an answer instead of an error page, and the unused image optimizer is closed. Copies
+  opened before a change in the tables close on their own instead of failing.
 - 2026-12-30 (`test`): **The walkthrough leaves out the login video.** Over the internet
   its download kept the network busy and the first page never counted as loaded.
 - 2026-12-30 (`ui`): **A new login.** A guayacán in bloom over Medellín, on video,

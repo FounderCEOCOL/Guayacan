@@ -1,8 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { ChargeState } from "@/features/ledger";
-import type { ContractStatus } from "@/features/contracts";
-import type { UnitStatus } from "@/features/properties";
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
@@ -69,34 +66,6 @@ export const Badge = ({ tone, children }: { tone: Tone; children: ReactNode }) =
   <span className={cx("inline-flex items-center rounded-md px-2 py-0.5 text-[0.8125rem] font-medium whitespace-nowrap", TONE[tone])}>{children}</span>
 );
 
-const CHARGE: Record<ChargeState, [Tone, string]> = {
-  paid: ["good", "Pagado"],
-  partial: ["warn", "Abonado"],
-  pending: ["calm", "Por pagar"],
-  overdue: ["bad", "Vencido"],
-  credit: ["info", "Saldo a favor"],
-  awaiting: ["warn", "Faltan servicios"],
-};
-export const ChargeBadge = ({ state }: { state: ChargeState }) => <Badge tone={CHARGE[state][0]}>{CHARGE[state][1]}</Badge>;
-
-const CONTRACT: Record<ContractStatus, [Tone, string]> = {
-  scheduled: ["info", "Por iniciar"],
-  active: ["good", "Vigente"],
-  expiring: ["warn", "Por vencer"],
-  extended: ["warn", "Prórroga automática"],
-  leaving: ["bad", "Con preaviso"],
-  ended: ["calm", "Terminado"],
-};
-export const ContractBadge = ({ status }: { status: ContractStatus }) => <Badge tone={CONTRACT[status][0]}>{CONTRACT[status][1]}</Badge>;
-
-const UNIT: Record<UnitStatus, [Tone, string]> = {
-  rented: ["good", "Arrendada"],
-  leaving: ["warn", "Se desocupa"],
-  ready: ["info", "Disponible"],
-  repair: ["calm", "En adecuación"],
-};
-export const UnitBadge = ({ status }: { status: UnitStatus }) => <Badge tone={UNIT[status][0]}>{UNIT[status][1]}</Badge>;
-
 export function Facts({ items, columns = 3 }: { items: [label: string, value: ReactNode][]; columns?: 2 | 3 | 4 }) {
   const grid = { 2: "", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" }[columns];
   return (
@@ -115,9 +84,9 @@ export function Notice({ tone = "info", children }: { tone?: Tone; children: Rea
   return <div className={cx("rounded-lg px-4 py-3 text-[0.9375rem]", TONE[tone])}>{children}</div>;
 }
 
-export function Tabs({ items }: { items: { href: string; label: string; active: boolean; count?: number }[] }) {
+export function Tabs({ label, items }: { label: string; items: { href: string; label: string; active: boolean; count?: number }[] }) {
   return (
-    <nav className="flex flex-wrap gap-1" aria-label="Filtros">
+    <nav className="flex flex-wrap gap-1" aria-label={label}>
       {items.map((item) => (
         <Link
           key={item.href}

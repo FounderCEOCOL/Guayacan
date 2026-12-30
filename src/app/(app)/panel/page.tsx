@@ -1,18 +1,20 @@
 import { Check, ChevronRight } from "lucide-react";
-import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ChargeBadge, ContractBadge } from "@/components/badges";
 import { CollectionsChart } from "@/components/collections-chart";
-import { ChargeBadge, ContractBadge, Empty, PageHeader, Panel, TableScroll, cx, textLink } from "@/components/ui";
+import { Empty, PageHeader, Panel, TableScroll, cx, textLink } from "@/components/ui";
 import { diffDays } from "@/domain/dates";
 import { type TourStep, dashboard, endOf } from "@/features/dashboard";
 import { chargeState } from "@/features/ledger";
-import { capitalize, longDate, money, moneyShort, monthYear, percent, plural, shortDate } from "@/lib/format";
+import { capitalize } from "@/lib/i18n";
+import { getI18n, pageTitle } from "@/lib/language";
 import { requireSession } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Panel" };
+export const generateMetadata = pageTitle("Panel");
 
 export default async function DashboardPage() {
+  const { t, longDate, moneyShort, percent, count, shortDate, money } = await getI18n();
   const { ctx } = await requireSession();
   const data = dashboard(ctx);
   const billed = data.billed.paid + data.billed.owed;
@@ -20,22 +22,22 @@ export default async function DashboardPage() {
   const debtors = new Set(data.overdue.map((row) => row.tenantId)).size;
   return (
     <>
-      <PageHeader title="Panel" detail={capitalize(longDate(ctx.today))} />
+      <PageHeader title={t("Panel")} detail={capitalize(longDate(ctx.today))} />
       <Tour steps={data.tour} />
       <div className="mb-5 grid overflow-hidden rounded-xl border border-line bg-line gap-px sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label={`Recaudo de ${monthYear(data.period)}`} value={moneyShort(data.billed.paid)} detail={`${percent(collectedPct)} de ${moneyShort(billed)}`} href="/cobros" meter={collectedPct} />
-        <Stat label="Cartera vencida" value={moneyShort(data.overdueTotal)} detail={plural(debtors, "inquilino", "inquilinos")} href="/cobros?ver=cartera" isBad={data.overdueTotal > 0} />
-        <Stat label="Ocupación" value={`${data.units.rented} de ${data.units.total}`} detail={plural(data.units.ready, "unidad disponible", "unidades disponibles")} href="/inmuebles" />
-        <Stat label="Contratos por atender" value={String(data.attention.length)} detail="Vencen, se prorrogaron o tienen preaviso" href="/contratos?estado=atender" />
+        <Stat label={t("Recaudo de {month}", { month: { month: data.period } })} value={moneyShort(data.billed.paid)} detail={t("{a} de {b}", { a: percent(collectedPct), b: moneyShort(billed) })} href="/cobros" meter={collectedPct} />
+        <Stat label={t("Cartera vencida")} value={moneyShort(data.overdueTotal)} detail={count(debtors, "tenant")} href="/cobros?ver=cartera" isBad={data.overdueTotal > 0} />
+        <Stat label={t("Ocupación")} value={t("{a} de {b}", { a: data.units.rented, b: data.units.total })} detail={count(data.units.ready, "freeUnit")} href="/inmuebles" />
+        <Stat label={t("Contratos por atender")} value={String(data.attention.length)} detail={t("Vencen, se prorrogaron o tienen preaviso")} href="/contratos?estado=atender" />
       </div>
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-5">
-          <Panel title="Facturado por mes">
+          <Panel title={t("Facturado por mes")}>
             <CollectionsChart months={data.months} />
           </Panel>
-          <Panel title="Por cobrar" action={<Link href="/cobros" className={cx(textLink, "text-sm")}>Ver cobros</Link>}>
+          <Panel title={t("Por cobrar")} action={<Link href="/cobros" className={cx(textLink, "text-sm")}>{t("Ver cobros")}</Link>}>
             {data.toCollect.length === 0 ? (
-              <Empty>Nadie debe hoy.</Empty>
+              <Empty>{t("Nadie debe hoy.")}</Empty>
             ) : (
               <TableScroll>
                 <table className="data-table">
@@ -64,9 +66,9 @@ export default async function DashboardPage() {
           </Panel>
         </div>
         <div className="space-y-5">
-          <Panel title="Facturas EPM por pagar" action={<Link href="/servicios" className={cx(textLink, "text-sm")}>Ver servicios</Link>}>
+          <Panel title={t("Facturas EPM por pagar")} action={<Link href="/servicios" className={cx(textLink, "text-sm")}>{t("Ver servicios")}</Link>}>
             {data.bills.length === 0 ? (
-              <Empty>Todas las facturas registradas están pagadas.</Empty>
+              <Empty>{t("Todas las facturas registradas están pagadas.")}</Empty>
             ) : (
               <TableScroll>
                 <table className="data-table">
@@ -77,7 +79,7 @@ export default async function DashboardPage() {
                           <Link href={`/servicios/${bill.id}`} className={textLink}>
                             {property.name}
                           </Link>
-                          <div className="text-ink-3">Vence el {shortDate(bill.dueOn)}</div>
+                          <div className="text-ink-3">{t("Vence el {date}", { date: { date: bill.dueOn } })}</div>
                         </td>
                         <td className="num">{money(bill.total)}</td>
                       </tr>
@@ -87,9 +89,9 @@ export default async function DashboardPage() {
               </TableScroll>
             )}
           </Panel>
-          <Panel title="Contratos por atender">
+          <Panel title={t("Contratos por atender")}>
             {data.attention.length === 0 ? (
-              <Empty>Ningún contrato necesita una decisión.</Empty>
+              <Empty>{t("Ningún contrato necesita una decisión.")}</Empty>
             ) : (
               <TableScroll>
                 <table className="data-table">
@@ -108,7 +110,7 @@ export default async function DashboardPage() {
                           </td>
                           <td>
                             <ContractBadge status={row.status} />
-                            <div className="mt-1 text-ink-3">{days < 0 ? `Terminó hace ${plural(-days, "día", "días")}` : days === 0 ? "Hoy" : `En ${plural(days, "día", "días")}`}</div>
+                            <div className="mt-1 text-ink-3">{days < 0 ? t("Terminó hace {days}", { days: { count: -days, noun: "day" } }) : days === 0 ? t("Hoy") : t("En {days}", { days: { count: days, noun: "day" } })}</div>
                           </td>
                         </tr>
                       );
@@ -139,7 +141,8 @@ function Stat({ label, value, detail, href, meter, isBad }: { label: string; val
   );
 }
 
-function Tour({ steps }: { steps: TourStep[] }) {
+async function Tour({ steps }: { steps: TourStep[] }) {
+  const { t, say } = await getI18n();
   const done = steps.filter((step) => step.done).length;
   if (done === steps.length) return null;
   const next = steps.findIndex((step) => !step.done);
@@ -147,10 +150,10 @@ function Tour({ steps }: { steps: TourStep[] }) {
     <section className="mb-5 rounded-xl bg-night p-5 text-white" aria-labelledby="tour">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="tour" className="font-semibold">
-          Prueba el ciclo del mes en cuatro pasos
+          {t("Prueba el ciclo del mes en cuatro pasos")}
         </h2>
         <p className="text-sm text-white/70 tnum">
-          {done} de {steps.length}
+          {t("{a} de {b}", { a: done, b: steps.length })}
         </p>
       </div>
       <ol className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -164,11 +167,11 @@ function Tour({ steps }: { steps: TourStep[] }) {
               )}
             >
               <span className={cx("mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold", step.done ? "bg-paid text-white" : index === next ? "bg-ink text-white" : "bg-white/15")}>
-                {step.done ? <Check size={13} strokeWidth={3} aria-label="Hecho" /> : index + 1}
+                {step.done ? <Check size={13} strokeWidth={3} aria-label={t("Hecho")} /> : index + 1}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-medium">{step.title}</span>
-                <span className={cx("block text-sm", index === next ? "text-ink-2" : "text-white/70")}>{step.detail}</span>
+                <span className="block font-medium">{t(step.title)}</span>
+                <span className={cx("block text-sm", index === next ? "text-ink-2" : "text-white/70")}>{say(step.detail)}</span>
               </span>
               <ChevronRight size={16} className="mt-1 shrink-0 opacity-60" aria-hidden />
             </Link>

@@ -1,6 +1,7 @@
 import { asc, eq, isNull } from "drizzle-orm";
 import { epmBills, properties } from "@/db/schema";
 import { addPeriods, diffDays, periodOf } from "@/domain/dates";
+import type { Message, Text } from "@/lib/i18n";
 import type { Ctx } from "./context";
 import { type ContractRow, listContracts } from "./contracts";
 import { chargeState, listCharges } from "./ledger";
@@ -9,8 +10,8 @@ import { pendingMail, utilitiesOverview } from "./utilities";
 
 export interface TourStep {
   done: boolean;
-  title: string;
-  detail: string;
+  title: Text;
+  detail: Message;
   href: string;
 }
 
@@ -68,9 +69,9 @@ function tourSteps(ctx: Ctx, contracts: ContractRow[], utilities: ReturnType<typ
   const charge = listCharges(ctx.db, { propertyId: focus.property.id, period }).find((row) => chargeState(row, ctx.today) !== "paid" && row.balance > 0);
   const toRenew = contracts.find((row) => row.status === "expiring" && diffDays(ctx.today, endOf(row)) <= 30);
   return [
-    { done: pendingMail(ctx) === 0, title: "Importa la factura EPM", detail: "Llegó al correo, falta leerla", href: "/servicios" },
-    { done: !open, title: "Anota las lecturas", detail: focus.property.name, href: `/servicios/lecturas?inmueble=${focus.property.id}&mes=${closed}` },
-    { done: !open && !charge, title: "Registra los pagos", detail: "Arriendo más servicios repartidos", href: charge ? `/cobros/${charge.id}` : "/cobros" },
-    { done: !toRenew, title: "Renueva un contrato", detail: "Con el tope del IPC", href: toRenew ? `/contratos/${toRenew.contract.id}` : "/contratos" },
+    { done: pendingMail(ctx) === 0, title: "Importa la factura EPM", detail: { text: "Llegó al correo, falta leerla" }, href: "/servicios" },
+    { done: !open, title: "Anota las lecturas", detail: { text: "Contadores de {name}", params: { name: focus.property.name } }, href: `/servicios/lecturas?inmueble=${focus.property.id}&mes=${closed}` },
+    { done: !open && !charge, title: "Registra los pagos", detail: { text: "Arriendo más servicios repartidos" }, href: charge ? `/cobros/${charge.id}` : "/cobros" },
+    { done: !toRenew, title: "Renueva un contrato", detail: { text: "Con el tope del IPC" }, href: toRenew ? `/contratos/${toRenew.contract.id}` : "/contratos" },
   ];
 }

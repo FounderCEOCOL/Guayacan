@@ -7,7 +7,7 @@ import {
 } from "@/domain/dates";
 import { occupiedDays } from "@/domain/proration";
 import { type LeaseKind, increaseCap, increasePct, maxRent } from "@/domain/rent-increase";
-import { SERVICE, maskDocument, money, monthYear, percent, shortDate } from "@/lib/format";
+import { SERVICE, maskDocument } from "@/lib/format";
 import { type Bill, type Contract, consumptionIn, ensureCharge, missingReadings, refreshRent, writeUtilities } from "./billing";
 import { type Ctx, RuleError, inTransaction, logActivity } from "./context";
 import { type ChargeRow, listCharges } from "./ledger";
@@ -102,9 +102,9 @@ export type ReadingValues = Record<number, number>;
 function recordReadings(ctx: Ctx, input: { unitId: number; readOn: IsoDate; kind: "entry" | "exit"; values: ReadingValues; contractId: number | null }): void {
   for (const meter of metersOf(ctx.db, input.unitId)) {
     const value = input.values[meter.meterId];
-    if (value === undefined || !Number.isFinite(value)) throw new RuleError(`Falta la lectura de ${SERVICE[meter.service].toLowerCase()}.`);
+    if (value === undefined || !Number.isFinite(value)) throw new RuleError("Falta la lectura de {service}.", { service: { lower: SERVICE[meter.service] } });
     if (value < meter.lastValue) {
-      throw new RuleError(`La lectura de ${SERVICE[meter.service].toLowerCase()} no puede ser menor que la última, ${meter.lastValue}.`);
+      throw new RuleError("La lectura de {service} no puede ser menor que la última, {last}.", { service: { lower: SERVICE[meter.service] }, last: { quantity: meter.lastValue } });
     }
     ctx.db
       .insert(readings)
@@ -125,7 +125,7 @@ function recordReadings(ctx: Ctx, input: { unitId: number; readOn: IsoDate; kind
 function requireClosedMonth(ctx: Ctx, propertyId: number): void {
   const previous = addPeriods(periodOf(ctx.today), -1);
   if (missingReadings(ctx, propertyId, previous) > 0) {
-    throw new RuleError(`Primero registra las lecturas de ${monthYear(previous)} de este inmueble, en Servicios.`);
+    throw new RuleError("Primero registra las lecturas de {month} de este inmueble, en Servicios.", { month: { month: previous } });
   }
 }
 
@@ -189,7 +189,7 @@ export function createContract(ctx: Ctx, input: NewContract): number {
     // What ran before the keys were handed over is the owner's.
     recordReadings(tx, { unitId: unit.id, readOn: minDate(input.moveIn, tx.today), kind: "entry", values: input.entryReadings, contractId: null });
     if (periodOf(input.moveIn) === periodOf(tx.today)) ensureCharge(tx, contract, periodOf(tx.today));
-    logActivity(tx, "contract", `Contrato ${number} creado para ${tenant.fullName}, entrada ${shortDate(input.moveIn)}`, `/contratos/${contract.id}`);
+    logActivity(tx, "contract", { text: "Contrato {number} creado para {name}, entrada {date}", params: { number, name: tenant.fullName, date: { date: input.moveIn } } }, `/contratos/${contract.id}`);
     return contract.id;
   });
 }
@@ -233,9 +233,9 @@ export function renewContract(ctx: Ctx, contractId: number, input: { months: num
     const row = listContracts(tx.db, tx.today, { id: contractId })[0];
     if (!row) throw new RuleError("Ese contrato ya no existe.");
     const offer = renewalTerms(row, tx.today);
-    if (!offer) throw new RuleError(`La renovación se abre ${RENEWAL_WINDOW_DAYS} días antes de que termine el contrato.`);
+    if (!offer) throw new RuleError("La renovación se abre {n} días antes de que termine el contrato.", { n: RENEWAL_WINDOW_DAYS });
     if (offer.maxRent !== null && input.monthlyRent > offer.maxRent) {
-      throw new RuleError(`El aumento supera el IPC de ${offer.cpiYear} (${percent(offer.cpiPct)}). El máximo es ${money(offer.maxRent)}.`);
+      throw new RuleError("El aumento supera el IPC de {year} ({pct}). El máximo es {max}.", { year: offer.cpiYear, pct: { percent: offer.cpiPct }, max: { money: offer.maxRent } });
     }
     const pct = increasePct(offer.currentRent, input.monthlyRent);
     tx.db
@@ -252,7 +252,10 @@ export function renewContract(ctx: Ctx, contractId: number, input: { months: num
     logActivity(
       tx,
       "contract",
-      `Contrato ${row.contract.number} renovado desde ${shortDate(offer.startDate)} por ${money(input.monthlyRent)} (${percent(pct)})`,
+      {
+        text: "Contrato {number} renovado desde {date} por {rent} ({pct})",
+        params: { number: row.contract.number, date: { date: offer.startDate }, rent: { money: input.monthlyRent }, pct: { percent: pct } },
+      },
       `/contratos/${contractId}`,
     );
   });
@@ -279,7 +282,7 @@ export function registerNotice(ctx: Ctx, contractId: number, input: { plannedMov
       .set({ plannedMoveOut: input.plannedMoveOut, noticeDate: tx.today, exitReason: input.reason })
       .where(eq(contracts.id, contractId))
       .run();
-    logActivity(tx, "contract", `Preaviso de ${tenant.fullName}: sale el ${shortDate(input.plannedMoveOut)}`, `/contratos/${contractId}`);
+    logActivity(tx, "contract", { text: "Preaviso de {name}: sale el {date}", params: { name: tenant.fullName, date: { date: input.plannedMoveOut } } }, `/contratos/${contractId}`);
   });
 }
 
@@ -288,7 +291,7 @@ export function cancelNotice(ctx: Ctx, contractId: number): void {
     const { contract } = activeContract(tx, contractId);
     if (!contract.plannedMoveOut) throw new RuleError("Este contrato no tiene preaviso.");
     tx.db.update(contracts).set({ plannedMoveOut: null, noticeDate: null, exitReason: null }).where(eq(contracts.id, contractId)).run();
-    logActivity(tx, "contract", `Preaviso cancelado en el contrato ${contract.number}`, `/contratos/${contractId}`);
+    logActivity(tx, "contract", { text: "Preaviso cancelado en el contrato {number}", params: { number: contract.number } }, `/contratos/${contractId}`);
   });
 }
 
@@ -334,7 +337,7 @@ export function registerExit(ctx: Ctx, contractId: number, input: ExitInput): Se
     const period = periodOf(tx.today);
     if (input.moveOut > tx.today) throw new RuleError("Esa fecha es futura. Regístrala como preaviso.");
     if (input.moveOut < maxDate(contract.moveIn, firstDay(period))) {
-      throw new RuleError(`La salida debe quedar entre el ${shortDate(maxDate(contract.moveIn, firstDay(period)))} y hoy.`);
+      throw new RuleError("La salida debe quedar entre el {date} y hoy.", { date: { date: maxDate(contract.moveIn, firstDay(period)) } });
     }
     requireClosedMonth(tx, unit.propertyId);
 
@@ -364,12 +367,12 @@ export function registerExit(ctx: Ctx, contractId: number, input: ExitInput): Se
         const days = occupiedDays(month, ended);
         const consumption = consumptionIn(tx, unit.propertyId, month).get(contractId) ?? { energy: 0, water: 0, gas: 0 };
         const share = estimateShare(bill, rates, consumption, days, unitCount);
-        writeUtilities(tx, { chargeId: charge.id, period: month, share, rates, consumption, days, note: `Tarifa de ${monthYear(bill.period)}` });
+        writeUtilities(tx, { chargeId: charge.id, period: month, share, rates, consumption, days, ratesOf: bill.period });
         estimated += shareTotal(share);
       }
     }
     if (contract.depositAmount > 0) {
-      tx.db.insert(chargeItems).values({ chargeId: charge.id, concept: "deposit", period, detail: "Entregado al firmar", amount: -contract.depositAmount }).run();
+      tx.db.insert(chargeItems).values({ chargeId: charge.id, concept: "deposit", period, detail: { text: "Entregado al firmar" }, amount: -contract.depositAmount }).run();
     }
     tx.db.update(charges).set({ dueOn: input.moveOut, services: "included", isFinal: true }).where(eq(charges.id, charge.id)).run();
 
@@ -378,7 +381,10 @@ export function registerExit(ctx: Ctx, contractId: number, input: ExitInput): Se
     logActivity(
       tx,
       "contract",
-      `Salida de ${tenant.fullName} el ${shortDate(input.moveOut)}. ${balance > 0 ? `Queda debiendo ${money(balance)}` : balance < 0 ? `A su favor ${money(-balance)}` : "Sin saldo"}`,
+      {
+        text: balance > 0 ? "Salida de {name} el {date}. Queda debiendo {amount}" : balance < 0 ? "Salida de {name} el {date}. A su favor {amount}" : "Salida de {name} el {date}. Sin saldo",
+        params: { name: tenant.fullName, date: { date: input.moveOut }, amount: { money: Math.abs(balance) } },
+      },
       `/contratos/${contractId}`,
     );
     return {
@@ -403,20 +409,20 @@ export interface TenantInput {
 
 export function createTenant(ctx: Ctx, input: TenantInput): number {
   const existing = ctx.db.select().from(tenants).where(eq(tenants.documentNumber, input.documentNumber)).get();
-  if (existing) throw new RuleError(`Ese documento (${maskDocument(existing.documentNumber)}) ya es de ${existing.fullName}.`);
+  if (existing) throw new RuleError("Ese documento ({document}) ya es de {name}.", { document: maskDocument(existing.documentNumber), name: existing.fullName });
   const { id } = ctx.db.insert(tenants).values(input).returning({ id: tenants.id }).get();
-  logActivity(ctx, "tenant", `Inquilino creado: ${input.fullName}`, `/inquilinos/${id}`);
+  logActivity(ctx, "tenant", { text: "Inquilino creado: {name}", params: { name: input.fullName } }, `/inquilinos/${id}`);
   return id;
 }
 
 export function updateTenant(ctx: Ctx, id: number, input: Pick<TenantInput, "phone" | "email" | "occupation">): void {
   const tenant = ctx.db.update(tenants).set(input).where(eq(tenants.id, id)).returning().get();
   if (!tenant) throw new RuleError("Ese inquilino ya no existe.");
-  logActivity(ctx, "tenant", `Datos de contacto actualizados: ${tenant.fullName}`, `/inquilinos/${id}`);
+  logActivity(ctx, "tenant", { text: "Datos de contacto actualizados: {name}", params: { name: tenant.fullName } }, `/inquilinos/${id}`);
 }
 
 export function markUnitReady(ctx: Ctx, unitId: number): void {
   const unit = ctx.db.update(units).set({ condition: "ready" }).where(eq(units.id, unitId)).returning().get();
   if (!unit) throw new RuleError("Esa unidad ya no existe.");
-  logActivity(ctx, "property", `Unidad ${unit.code} lista para arrendar`, `/unidades/${unitId}`);
+  logActivity(ctx, "property", { text: "Unidad {code} lista para arrendar", params: { code: unit.code } }, `/unidades/${unitId}`);
 }

@@ -1,5 +1,5 @@
 /** Bump when a table or the demo data changes: it retires the cached template. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const DDL = /* sql */ `
 CREATE TABLE properties (
@@ -75,7 +75,7 @@ CREATE TABLE epm_mailbox (
   subject TEXT NOT NULL,
   body TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','imported','rejected')),
-  detail TEXT NOT NULL DEFAULT ''
+  detail TEXT
 );
 CREATE TABLE epm_bills (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -128,7 +128,7 @@ CREATE TABLE charge_items (
   charge_id INTEGER NOT NULL REFERENCES charges(id),
   concept TEXT NOT NULL,
   period TEXT NOT NULL,
-  detail TEXT NOT NULL DEFAULT '',
+  detail TEXT NOT NULL,
   quantity REAL NOT NULL DEFAULT 0,
   unit_rate REAL NOT NULL DEFAULT 0,
   amount INTEGER NOT NULL

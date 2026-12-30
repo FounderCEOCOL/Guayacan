@@ -1,4 +1,6 @@
 import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import type { Message } from "@/lib/i18n";
+import type { Actor } from "@/lib/roles";
 
 /**
  * Money is whole Colombian pesos. Dates are "YYYY-MM-DD" and periods "YYYY-MM"
@@ -97,7 +99,7 @@ export const epmMailbox = sqliteTable("epm_mailbox", {
   subject: text("subject").notNull(),
   body: text("body").notNull(),
   status: text("status", { enum: ["pending", "imported", "rejected"] }).notNull().default("pending"),
-  detail: text("detail").notNull().default(""),
+  detail: text("detail", { mode: "json" }).$type<Message>(),
 });
 
 export const epmBills = sqliteTable(
@@ -175,7 +177,8 @@ export const chargeItems = sqliteTable(
     concept: text("concept", { enum: CONCEPTS }).notNull(),
     /** Month the item belongs to: the charge's own for rent, the one before for utilities. */
     period: text("period").notNull(),
-    detail: text("detail").notNull().default(""),
+    /** How the amount came out. Kept as data, so either language can show it. */
+    detail: text("detail", { mode: "json" }).$type<Message>().notNull(),
     quantity: real("quantity").notNull().default(0),
     unitRate: real("unit_rate").notNull().default(0),
     amount: integer("amount").notNull(),
@@ -204,8 +207,8 @@ export const payments = sqliteTable(
 export const activity = sqliteTable("activity", {
   id: id(),
   happenedAt: text("happened_at").notNull(),
-  actor: text("actor").notNull(),
+  actor: text("actor").$type<Actor>().notNull(),
   kind: text("kind", { enum: ["contract", "payment", "utilities", "property", "tenant"] }).notNull(),
-  summary: text("summary").notNull(),
+  summary: text("summary", { mode: "json" }).$type<Message>().notNull(),
   link: text("link").notNull().default(""),
 });

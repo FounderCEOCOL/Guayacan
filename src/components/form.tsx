@@ -6,6 +6,7 @@ import {
 } from "react";
 import type { FormState } from "@/app/actions";
 import { buttonClass, cx } from "./ui";
+import { useI18n } from "./language";
 
 // ── Toast ────────────────────────────────────────────────────────────────────
 
@@ -40,6 +41,7 @@ export function ToastHost() {
 const DialogContext = createContext<(() => void) | null>(null);
 
 export function DialogButton({ label, title, children, className, wide }: { label: ReactNode; title: string; children: ReactNode; className?: string; wide?: boolean }) {
+  const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   // The form is mounted on opening, so it never shows a previous attempt.
   const [isOpen, setIsOpen] = useState(false);
@@ -69,7 +71,7 @@ export function DialogButton({ label, title, children, className, wide }: { labe
               <h2 id={titleId} className="text-lg font-semibold">
                 {title}
               </h2>
-              <button type="button" onClick={close} aria-label="Cerrar" className="-m-2 rounded-lg p-2 text-ink-3 hover:bg-mist hover:text-ink">
+              <button type="button" onClick={close} aria-label={t("Cerrar")} className="-m-2 rounded-lg p-2 text-ink-3 hover:bg-mist hover:text-ink">
                 <X size={20} />
               </button>
             </div>
@@ -100,6 +102,7 @@ export function ActionForm({
   /** One button and nothing else: the error shows as a toast. */
   inline?: boolean;
 }) {
+  const { t } = useI18n();
   const [state, dispatch, isPending] = useActionState(async (previous: FormState | null, form: FormData) => {
     const result = await action(previous, form);
     // Told here and not in an effect: the change itself often takes this form
@@ -127,7 +130,7 @@ export function ActionForm({
       {!inline && state && !state.ok && <ErrorText>{state.message}</ErrorText>}
       <div className={inline ? "contents" : "flex justify-end gap-2 pt-1"}>
         <button type="submit" disabled={isPending} className={buttonClass(variant, size)}>
-          {isPending ? "Guardando…" : submit}
+          {isPending ? t("Guardando…") : submit}
         </button>
       </div>
     </form>
@@ -184,11 +187,10 @@ export function SelectField({ name, label, hint, className, options, ...select }
   );
 }
 
-const thousands = (text: string) => text.replace(/\D/g, "").replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-
-/** Pesos with the thousands dots placed while typing. */
+/** Pesos with the thousands marks placed while typing. */
 export function MoneyField({ name, label, hint, className, defaultValue, onValue }: FieldProps & { defaultValue?: number; onValue?: (value: number) => void }) {
-  const [text, setText] = useState(defaultValue ? thousands(String(defaultValue)) : "");
+  const { quantity } = useI18n();
+  const [value, setValue] = useState<number | null>(defaultValue || null);
   return (
     <Field name={name} label={label} hint={hint} className={className}>
       {(props) => (
@@ -199,11 +201,12 @@ export function MoneyField({ name, label, hint, className, defaultValue, onValue
             inputMode="numeric"
             autoComplete="off"
             className="control tnum pl-7"
-            value={text}
+            maxLength={15}
+            value={value === null ? "" : quantity(value)}
             onChange={(event) => {
-              const next = thousands(event.target.value);
-              setText(next);
-              onValue?.(Number(next.replace(/\./g, "")));
+              const typed = event.target.value.replace(/\D/g, "");
+              setValue(typed ? Number(typed) : null);
+              onValue?.(Number(typed));
             }}
             {...props}
           />

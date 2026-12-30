@@ -1,32 +1,27 @@
-import type { Metadata } from "next";
 import Link from "next/link";
+import { LanguageButton } from "@/components/language";
 import { Logo } from "@/components/logo";
-import { buttonClass, cx } from "@/components/ui";
+import { buttonClass } from "@/components/ui";
+import { getI18n, pageTitle } from "@/lib/language";
 import { getSession } from "@/lib/session";
 import { author } from "./author";
-import { type Lang, content } from "./content";
+import { content } from "./content";
 
-export const metadata: Metadata = { title: "Cómo está hecho" };
+export const generateMetadata = pageTitle("Cómo está hecho");
 
-export default async function AboutPage({ searchParams }: PageProps<"/acerca">) {
-  const lang: Lang = (await searchParams).lang === "en" ? "en" : "es";
+export default async function AboutPage() {
+  const { lang } = await getI18n();
   const t = content[lang];
   const isInside = (await getSession()) !== null;
   return (
-    <div lang={lang}>
+    <div>
       <header className="bg-night text-white">
         <div className="mx-auto max-w-5xl px-4 py-5 sm:px-8">
           <div className="flex items-center justify-between gap-4">
             <Link href={isInside ? "/panel" : "/login"} className="rounded-md focus-visible:outline-bloom">
               <Logo />
             </Link>
-            <nav aria-label="Idioma / Language" className="flex rounded-lg bg-night-2 p-1 text-sm font-medium">
-              {([["es", "Español"], ["en", "English"]] as const).map(([code, label]) => (
-                <Link key={code} href={`/acerca?lang=${code}`} lang={code} aria-current={code === lang ? "page" : undefined} className={cx("rounded-md px-3 py-1.5 focus-visible:outline-bloom", code === lang ? "bg-white text-ink" : "text-white/80 hover:text-white")}>
-                  {label}
-                </Link>
-              ))}
-            </nav>
+            <LanguageButton />
           </div>
           <h1 className="mt-14 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{t.title}</h1>
           <p className="mt-4 max-w-2xl text-lg text-white/80">{t.lead}</p>

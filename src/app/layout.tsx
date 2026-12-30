@@ -1,24 +1,32 @@
-import type { Metadata, Viewport } from "next";
+import type { Viewport } from "next";
 import { Hanken_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
 import { ToastHost } from "@/components/form";
+import { LanguageProvider } from "@/components/language";
+import { getI18n } from "@/lib/language";
 import "./globals.css";
 
 const hanken = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-hanken" });
 
-export const metadata: Metadata = {
-  title: { default: "Guayacán, gestión de arriendos", template: "%s · Guayacán" },
-  description: "Demo de gestión de arriendos en Medellín: contratos, entradas y salidas, servicios de EPM repartidos por unidad y cobros. Datos ficticios.",
-};
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return {
+    title: { default: t("Guayacán, gestión de arriendos"), template: "%s · Guayacán" },
+    description: t("Demo de gestión de arriendos en Medellín: contratos, entradas y salidas, servicios de EPM repartidos por unidad y cobros. Datos ficticios."),
+  };
+}
 
 export const viewport: Viewport = { themeColor: "#0b2a20" };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const { lang } = await getI18n();
   return (
-    <html lang="es" className={hanken.variable}>
+    <html lang={lang} className={hanken.variable}>
       <body>
-        {children}
-        <ToastHost />
+        <LanguageProvider lang={lang}>
+          {children}
+          <ToastHost />
+        </LanguageProvider>
       </body>
     </html>
   );

@@ -14,7 +14,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "tour": "node scripts/tour.mjs"
+    "tour": "node scripts/tour.mjs",
+    "attack": "node scripts/attack.mjs"
   },
   "dependencies": {
     "better-sqlite3": "13.2.0",

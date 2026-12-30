@@ -50,7 +50,7 @@ export function createProperty(ctx: Ctx, input: PropertyInput): number {
     throw new RuleError("Ese contrato EPM ya está en otro inmueble.");
   }
   const { id } = ctx.db.insert(properties).values(input).returning({ id: properties.id }).get();
-  logActivity(ctx, "property", `Inmueble creado: ${input.name}`, `/inmuebles/${id}`);
+  logActivity(ctx, "property", { text: "Inmueble creado: {name}", params: { name: input.name } }, `/inmuebles/${id}`);
   return id;
 }
 
@@ -78,7 +78,7 @@ export function createUnit(ctx: Ctx, input: UnitInput): number {
       const value = initial[service];
       tx.db.insert(readings).values({ meterId: meter.id, period: periodOf(tx.today), readOn: tx.today, kind: "initial", previousValue: value, value }).run();
     }
-    logActivity(tx, "property", `Unidad creada: ${input.code}`, `/unidades/${id}`);
+    logActivity(tx, "property", { text: "Unidad creada: {code}", params: { code: input.code } }, `/unidades/${id}`);
     return id;
   });
 }

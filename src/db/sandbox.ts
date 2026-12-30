@@ -52,7 +52,10 @@ export function ensureTemplate(today: IsoDate = todayInBogota()): string {
   close();
   renameSync(draft, file);
   for (const entry of filesIn(dataDir())) {
-    if (entry.startsWith("template-") && entry !== name) rmSync(inData(entry), { force: true });
+    if (!entry.startsWith("template-") || entry === name) continue;
+    // Copies made before a schema change cannot be read by this version.
+    if (!entry.endsWith(`-v${SCHEMA_VERSION}.db`)) for (const copy of filesIn(sandboxDir())) deleteSandbox(copy.replace(/\.db$/, ""));
+    rmSync(inData(entry), { force: true });
   }
   return file;
 }

@@ -17,7 +17,12 @@ This repository is public: nothing private goes in code, docs or commit messages
 - An operation: `src/features/`, taking `Ctx`. "Today" is always `ctx.today`, never
   `new Date()`: the demo data is built by replaying past days.
 - A write from a screen: `src/app/actions.ts`, with its permission and Zod schema.
-- A business refusal: `throw new RuleError("…")`, in Spanish, for the visitor to read.
+- A business refusal: `throw new RuleError("…", { params })`, in Spanish, for the visitor
+  to read. Amounts and dates go as params (`{ money: 1000 }`), never already formatted.
+- A text on screen: in Spanish inside `t("…")`, with its English twin in `src/lib/en.ts`.
+  Without it the code does not compile. `getI18n()` in server components, `useI18n()` in
+  client ones.
+- A sentence saved in the database (activity, charge detail): a `Message`, not text.
 - A schema change: `src/db/schema.ts` **and** `src/db/ddl.ts` (a test compares them),
   and raise `SCHEMA_VERSION`. Raise it too when the demo data changes, or today's
   template is reused.
@@ -32,12 +37,12 @@ DANE publishes last year's CPI. Add it to `CPI_BY_YEAR` in
 ## Checks before a commit
 
 `npm run lint && npm run typecheck && npm test && npm run build`, then `npm start` and
-`npm run tour`. Add a dated line to `CHANGELOG.md` in the same commit.
+`npm run tour` and `npm run attack`. Add a dated line to `CHANGELOG.md` in the same commit.
 
 ## Style
 
-Code, comments, docs and commits in English. Screens in Spanish (Colombia), short, no
-em dashes. `/acerca` is in both languages: change both. Tables before cards.
+Code, comments, docs and commits in English. Screens in Spanish (Colombia) and
+English, short, no em dashes. `/acerca` keeps both in `content.ts`: change both. Tables before cards.
 Chart colors were checked for color blindness. If you change them, check them again.
 
 ## Running on a server

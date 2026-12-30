@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import type { Period } from "@/domain/dates";
-import { capitalize, money, moneyShort, monthShort, monthYear } from "@/lib/format";
+import { capitalize } from "@/lib/i18n";
+import { useI18n } from "./language";
 
 export interface MonthTotals {
   period: Period;
@@ -20,6 +21,7 @@ function axisMax(value: number): number {
 
 /** Collected and still owed, by month of the charge. */
 export function CollectionsChart({ months }: { months: MonthTotals[] }) {
+  const { t, monthYear, money, moneyShort, monthShort } = useI18n();
   const [active, setActive] = useState<number | null>(null);
   const [asTable, setAsTable] = useState(false);
   const top = axisMax(Math.max(...months.map((m) => m.paid + m.owed)));
@@ -30,13 +32,13 @@ export function CollectionsChart({ months }: { months: MonthTotals[] }) {
     <div className="px-5 pb-5">
       <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-ink-2">
         <span className="flex items-center gap-2">
-          <i className="size-2.5 rounded-[3px] bg-paid" /> Recaudado
+          <i className="size-2.5 rounded-[3px] bg-paid" /> {t("Recaudado")}
         </span>
         <span className="flex items-center gap-2">
-          <i className="size-2.5 rounded-[3px] bg-owed" /> Por cobrar
+          <i className="size-2.5 rounded-[3px] bg-owed" /> {t("Por cobrar")}
         </span>
         <button type="button" onClick={() => setAsTable(!asTable)} className="ml-auto font-medium text-brand hover:underline">
-          {asTable ? "Ver gráfico" : "Ver tabla"}
+          {asTable ? t("Ver gráfico") : t("Ver tabla")}
         </button>
       </div>
       {asTable ? (
@@ -44,9 +46,9 @@ export function CollectionsChart({ months }: { months: MonthTotals[] }) {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Mes</th>
-                <th className="num">Recaudado</th>
-                <th className="num">Por cobrar</th>
+                <th>{t("Mes")}</th>
+                <th className="num">{t("Recaudado")}</th>
+                <th className="num">{t("Por cobrar")}</th>
               </tr>
             </thead>
             <tbody>
@@ -83,7 +85,7 @@ export function CollectionsChart({ months }: { months: MonthTotals[] }) {
                   <button
                     key={month.period}
                     type="button"
-                    aria-label={`${monthYear(month.period)}: recaudado ${money(month.paid)}, por cobrar ${money(month.owed)}`}
+                    aria-label={t("{month}: recaudado {paid}, por cobrar {owed}", { month: { month: month.period }, paid: { money: month.paid }, owed: { money: month.owed } })}
                     onPointerEnter={() => setActive(index)}
                     onFocus={() => setActive(index)}
                     onBlur={() => setActive(null)}
@@ -107,12 +109,12 @@ export function CollectionsChart({ months }: { months: MonthTotals[] }) {
                 <p className="flex items-center gap-2">
                   <i className="h-0.5 w-3 bg-paid" />
                   <strong className="tnum">{money(shown.paid)}</strong>
-                  <span className="text-ink-3">recaudado</span>
+                  <span className="text-ink-3">{t("recaudado")}</span>
                 </p>
                 <p className="mt-1 flex items-center gap-2">
                   <i className="h-0.5 w-3 bg-owed" />
                   <strong className="tnum">{money(shown.owed)}</strong>
-                  <span className="text-ink-3">por cobrar</span>
+                  <span className="text-ink-3">{t("por cobrar")}</span>
                 </p>
               </div>
             )}

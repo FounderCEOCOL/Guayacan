@@ -3,14 +3,19 @@
 import { Copy, Printer } from "lucide-react";
 import { toast } from "./form";
 import { buttonClass } from "./ui";
+import { useI18n } from "./language";
 
-export const PrintButton = () => (
-  <button type="button" className={buttonClass("secondary")} onClick={() => window.print()}>
-    <Printer size={16} aria-hidden /> Imprimir
-  </button>
-);
+export function PrintButton() {
+  const { t } = useI18n();
+  return (
+    <button type="button" className={buttonClass("secondary")} onClick={() => window.print()}>
+      <Printer size={16} aria-hidden /> {t("Imprimir")}
+    </button>
+  );
+}
 
 export function CopyButton({ text, label, done }: { text: string; label: string; done: string }) {
+  const { t } = useI18n();
   return (
     <button
       type="button"
@@ -20,7 +25,7 @@ export function CopyButton({ text, label, done }: { text: string; label: string;
           await navigator.clipboard.writeText(text);
           toast(done);
         } catch {
-          toast("El navegador no dejó copiar. Copia el texto a mano.");
+          toast(t("El navegador no dejó copiar. Copia el texto a mano."));
         }
       }}
     >

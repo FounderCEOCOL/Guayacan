@@ -1,5 +1,4 @@
 import { asc } from "drizzle-orm";
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Notice, PageHeader } from "@/components/ui";
 import { tenants } from "@/db/schema";
@@ -11,10 +10,12 @@ import { one } from "@/lib/params";
 import { can } from "@/lib/roles";
 import { requireSession } from "@/lib/session";
 import { ContractForm } from "./contract-form";
+import { getI18n, pageTitle } from "@/lib/language";
 
-export const metadata: Metadata = { title: "Nuevo contrato" };
+export const generateMetadata = pageTitle("Nuevo contrato");
 
 export default async function NewContractPage({ searchParams }: PageProps<"/contratos/nuevo">) {
+  const { t } = await getI18n();
   const { ctx, role } = await requireSession();
   if (!can(role, "contracts")) redirect("/contratos");
   const previous = addPeriods(periodOf(ctx.today), -1);
@@ -33,9 +34,9 @@ export default async function NewContractPage({ searchParams }: PageProps<"/cont
   const wanted = Number(one((await searchParams).unidad));
   return (
     <>
-      <PageHeader back={{ href: "/contratos", label: "Contratos" }} title="Nuevo contrato" />
+      <PageHeader back={{ href: "/contratos", label: t("Contratos") }} title={t("Nuevo contrato")} />
       {units.length === 0 ? (
-        <Notice tone="calm">No hay unidades disponibles. Registra una salida o marca como lista una unidad en adecuación.</Notice>
+        <Notice tone="calm">{t("No hay unidades disponibles. Registra una salida o marca como lista una unidad en adecuación.")}</Notice>
       ) : (
         <ContractForm units={units} tenants={free} today={ctx.today} initialUnit={units.some((unit) => unit.id === wanted) ? wanted : units[0]!.id} />
       )}

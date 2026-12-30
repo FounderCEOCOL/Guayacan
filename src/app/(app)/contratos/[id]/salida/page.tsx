@@ -1,19 +1,19 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Notice, PageHeader, buttonClass } from "@/components/ui";
 import { addPeriods, firstDay, maxDate, periodOf } from "@/domain/dates";
 import { missingReadings } from "@/features/billing";
 import { listContracts, metersOf } from "@/features/contracts";
-import { monthYear } from "@/lib/format";
 import { idParam } from "@/lib/params";
 import { can } from "@/lib/roles";
 import { requireSession } from "@/lib/session";
 import { ExitForm } from "./exit-form";
+import { getI18n, pageTitle } from "@/lib/language";
 
-export const metadata: Metadata = { title: "Registrar salida" };
+export const generateMetadata = pageTitle("Registrar salida");
 
 export default async function ExitPage({ params }: PageProps<"/contratos/[id]/salida">) {
+  const { t } = await getI18n();
   const { ctx, role } = await requireSession();
   const row = listContracts(ctx.db, ctx.today, { id: idParam((await params).id) })[0];
   if (!row) notFound();
@@ -23,15 +23,15 @@ export default async function ExitPage({ params }: PageProps<"/contratos/[id]/sa
   return (
     <>
       <PageHeader
-        back={{ href: `/contratos/${row.contract.id}`, label: `Contrato ${row.contract.number}` }}
-        title={`Salida de ${row.tenant.fullName}`}
+        back={{ href: `/contratos/${row.contract.id}`, label: t("Contrato {number}", { number: row.contract.number }) }}
+        title={t("Salida de {name}", { name: row.tenant.fullName })}
         detail={`${row.property.name}, ${row.unit.code}`}
       />
       {isBlocked ? (
         <div className="space-y-4">
-          <Notice tone="warn">Faltan las lecturas de {monthYear(previous)} de este inmueble. Sin ellas no se puede separar el consumo de este inquilino.</Notice>
+          <Notice tone="warn">{t("Faltan las lecturas de {month} de este inmueble. Sin ellas no se puede separar el consumo de este inquilino.", { month: { month: previous } })}</Notice>
           <Link href={`/servicios/lecturas?inmueble=${row.property.id}&mes=${previous}`} className={buttonClass()}>
-            Anotar lecturas
+            {t("Anotar lecturas")}
           </Link>
         </div>
       ) : (

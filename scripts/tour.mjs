@@ -35,6 +35,14 @@ const text = () => page.locator("main").innerText();
 await go("/panel");
 check(page.url().endsWith("/login"), "without a session every page leads to the login");
 await shot("login", false);
+async function speak(current, other, name, proof) {
+  await page.getByRole("button", { name: `${current}: ` }).click();
+  await page.getByRole("button", { name, exact: true }).click();
+  await page.getByRole("button", { name: proof }).waitFor();
+  return (await page.locator("html").getAttribute("lang")) === other;
+}
+check(await speak("Idioma", "en", "English", "Live preview"), "the language button puts the login in English");
+check(await speak("Language", "es", "Español", "Vista previa"), "and back in Spanish");
 await page.getByLabel("Correo").fill("alguien@example.com");
 await page.getByLabel("Contraseña").fill("nada");
 await page.getByRole("button", { name: "Iniciar sesión" }).click();
@@ -127,9 +135,9 @@ await page.waitForURL(/contratos\/\d+\?nuevo=1/);
 check((await text()).includes("Contrato creado"), "a new contract is created with its first charge");
 await shot("contrato-nuevo");
 
-for (const [name, url] of [["inmuebles", "/inmuebles"], ["inmueble", "/inmuebles/1"], ["unidad", "/unidades/1"], ["inquilinos", "/inquilinos"], ["inquilino", "/inquilinos/1"], ["actividad", "/actividad"], ["acerca", "/acerca"], ["no-existe", "/contratos/9999"]]) {
+for (const [name, url] of [["inmuebles", "/inmuebles"], ["inmueble", "/inmuebles/1"], ["unidad", "/unidades/1"], ["inquilinos", "/inquilinos"], ["inquilino", "/inquilinos/1"], ["actividad", "/actividad"], ["acerca", "/acerca"], ["no-existe", "/contratos/9999"], ["no-existe-2", "/contratos/9999/nada"]]) {
   const status = (await go(url)).status();
-  if (name !== "no-existe") check(status === 200, `${url} answers ${status}`);
+  if (!name.startsWith("no-existe")) check(status === 200, `${url} answers ${status}`);
   await shot(name);
 }
 const expected = problems.filter((p) => /404/.test(p));
@@ -153,6 +161,12 @@ await context.addCookies([{ ...session, value: session.value.replace(/\.\w+$/, "
 await page.getByRole("button", { name: "Guardar pago" }).click();
 await page.getByRole("dialog").getByText(/perfil|permiso/i).waitFor();
 check(true, "the server refuses a payment from a read-only role");
+
+await context.addCookies([session]);
+await go("/actividad?lang=en");
+check(!page.url().includes("lang") && /Payment of \$[\d,]+ from/.test(await text()), "a link with ?lang=en opens in English, history included");
+await shot("actividad-en");
+await go("/cobros?ver=cartera&lang=es");
 
 const other = await browser.newContext();
 const stranger = await other.newPage();

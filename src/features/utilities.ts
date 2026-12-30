@@ -3,7 +3,8 @@ import { charges, contracts, epmBills, epmMailbox, meters, properties, readings,
 import type { Service } from "@/domain/allocation";
 import { type Period, addPeriods, lastDay, periodOf } from "@/domain/dates";
 import { EpmBillError, billCosts, parseEpmBill } from "@/domain/epm-bill";
-import { SERVICE, money, monthYear } from "@/lib/format";
+import { SERVICE } from "@/lib/format";
+import type { Message, Params, Text } from "@/lib/i18n";
 import { billOf, missingReadings, refreshUtilities, utilitiesArePaid } from "./billing";
 import { type Ctx, RuleError, inTransaction, logActivity } from "./context";
 
@@ -13,7 +14,7 @@ export interface SyncResult {
   messageId: number;
   subject: string;
   status: "imported" | "rejected";
-  detail: string;
+  detail: Message;
   billId: number | null;
 }
 
@@ -36,18 +37,18 @@ export function syncEpm(ctx: Ctx): SyncResult[] {
       outcome = { status: "imported", detail: bill.detail, billId: bill.id };
     } catch (error) {
       if (!(error instanceof EpmBillError)) throw error;
-      outcome = { status: "rejected", detail: error.message, billId: null };
+      outcome = { status: "rejected", detail: error.said, billId: null };
     }
     ctx.db.update(epmMailbox).set({ status: outcome.status, detail: outcome.detail }).where(eq(epmMailbox.id, message.id)).run();
     return { messageId: message.id, subject: message.subject, ...outcome };
   });
 }
 
-function importBill(ctx: Ctx, rawText: string): { id: number; detail: string } {
+function importBill(ctx: Ctx, rawText: string): { id: number; detail: Message } {
   const bill = parseEpmBill(rawText);
   const property = ctx.db.select().from(properties).where(eq(properties.epmContract, bill.epmContract)).get();
-  if (!property) throw new EpmBillError(`El contrato EPM ${bill.epmContract} no es de ningún inmueble registrado`);
-  if (billOf(ctx, property.id, bill.period)) throw new EpmBillError(`La factura de ${monthYear(bill.period)} de ${property.name} ya estaba registrada`);
+  if (!property) throw new EpmBillError("El contrato EPM {number} no es de ningún inmueble registrado", { number: bill.epmContract });
+  if (billOf(ctx, property.id, bill.period)) throw new EpmBillError("La factura de {month} de {name} ya estaba registrada", { month: { month: bill.period }, name: property.name });
   const { id } = ctx.db
     .insert(epmBills)
     .values({
@@ -63,9 +64,14 @@ function importBill(ctx: Ctx, rawText: string): { id: number; detail: string } {
     .returning({ id: epmBills.id })
     .get();
   const updated = refreshUtilities(ctx, property.id, bill.period);
-  const detail = `${property.name}, ${monthYear(bill.period)}: ${money(bill.total)}`;
-  logActivity(ctx, "utilities", `Factura EPM importada. ${detail}${updated > 0 ? ". Servicios repartidos" : ""}`, `/servicios/${id}`);
-  return { id, detail };
+  const params: Params = { name: property.name, month: { month: bill.period }, amount: { money: bill.total } };
+  logActivity(
+    ctx,
+    "utilities",
+    { text: updated > 0 ? "Factura EPM importada. {name}, {month}: {amount}. Servicios repartidos" : "Factura EPM importada. {name}, {month}: {amount}", params },
+    `/servicios/${id}`,
+  );
+  return { id, detail: { text: "{name}, {month}: {amount}", params } };
 }
 
 export function markBillPaid(ctx: Ctx, billId: number): void {
@@ -73,7 +79,7 @@ export function markBillPaid(ctx: Ctx, billId: number): void {
   if (!bill || bill.paidOn) throw new RuleError("Esa factura ya estaba pagada.");
   ctx.db.update(epmBills).set({ paidOn: ctx.today }).where(eq(epmBills.id, billId)).run();
   const property = ctx.db.select().from(properties).where(eq(properties.id, bill.propertyId)).get()!;
-  logActivity(ctx, "utilities", `Factura EPM pagada: ${property.name}, ${money(bill.total)}`, `/servicios/${billId}`);
+  logActivity(ctx, "utilities", { text: "Factura EPM pagada: {name}, {amount}", params: { name: property.name, amount: { money: bill.total } } }, `/servicios/${billId}`);
 }
 
 // ── Monthly readings ─────────────────────────────────────────────────────────
@@ -148,7 +154,7 @@ function occupantOn(ctx: Ctx, unitId: number, date: string): { id: number; name:
 }
 
 /** Why the month's readings cannot change any more, or null when they can. */
-export function readingsLock(ctx: Ctx, propertyId: number, period: Period): string | null {
+export function readingsLock(ctx: Ctx, propertyId: number, period: Period): Text | null {
   if (period !== addPeriods(periodOf(ctx.today), -1)) return "Solo se editan las lecturas del último mes cerrado.";
   const later = ctx.db
     .select({ id: readings.id })
@@ -171,10 +177,10 @@ export function saveReadings(ctx: Ctx, propertyId: number, period: Period, value
       const contractId = occupantOn(tx, row.unitId, end)?.id ?? null;
       return row.meters.map((meter) => {
         const value = values[meter.meterId];
-        const name = `${SERVICE[meter.service].toLowerCase()} de ${row.unitCode}`;
-        if (value === undefined || !Number.isFinite(value)) throw new RuleError(`Falta la lectura de ${name}.`);
+        const params: Params = { service: { lower: SERVICE[meter.service] }, unit: row.unitCode, previous: { quantity: meter.previous } };
+        if (value === undefined || !Number.isFinite(value)) throw new RuleError("Falta la lectura de {service} de {unit}.", params);
         if (value < meter.previous) {
-          throw new RuleError(`La lectura de ${name} es menor que la anterior (${meter.previous}). Revisa si hay un número de más o de menos.`);
+          throw new RuleError("La lectura de {service} de {unit} es menor que la anterior ({previous}). Revisa si hay un número de más o de menos.", params);
         }
         return { meterId: meter.meterId, period, readOn: end, kind: "monthly" as const, previousValue: meter.previous, value, contractId };
       });
@@ -185,7 +191,7 @@ export function saveReadings(ctx: Ctx, propertyId: number, period: Period, value
     tx.db.insert(readings).values(rows).run();
     const updated = refreshUtilities(tx, propertyId, period);
     const property = tx.db.select().from(properties).where(eq(properties.id, propertyId)).get()!;
-    logActivity(tx, "utilities", `Lecturas de ${monthYear(period)} guardadas en ${property.name}`, `/servicios/lecturas?inmueble=${propertyId}&mes=${period}`);
+    logActivity(tx, "utilities", { text: "Lecturas de {month} guardadas en {name}", params: { month: { month: period }, name: property.name } }, `/servicios/lecturas?inmueble=${propertyId}&mes=${period}`);
     return updated;
   });
 }

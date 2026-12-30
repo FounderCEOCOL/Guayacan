@@ -11,6 +11,7 @@ import type { Ctx } from "@/features/context";
 import { createContract, listContracts, markUnitReady, registerExit, registerNotice, renewContract, renewalTerms } from "@/features/contracts";
 import { listCharges } from "@/features/ledger";
 import { saveReadings, syncEpm } from "@/features/utilities";
+import type { Actor } from "@/lib/roles";
 import { buildBill } from "./epm";
 import { cosigner, people } from "./people";
 import { type PropertySeed, type StaySeed, type UnitSeed, portfolio } from "./portfolio";
@@ -67,7 +68,7 @@ function moveOutOf(stay: StaySeed, today: IsoDate): IsoDate | null {
  * not a number typed here.
  */
 export function seedDemo(db: Db, today: IsoDate): void {
-  const at = (date: IsoDate, actor: string): Ctx => ({ db, today: date, time: "09:00", actor });
+  const at = (date: IsoDate, actor: Actor): Ctx => ({ db, today: date, time: "09:00", actor });
   const currentPeriod = periodOf(today);
   const firstPeriod = addPeriods(currentPeriod, -HISTORY_MONTHS);
   const lastClosed = addPeriods(currentPeriod, -1);
@@ -130,7 +131,7 @@ export function seedDemo(db: Db, today: IsoDate): void {
     const start = `${period}-01`;
     const readUpTo = new Map<number, IsoDate>(unitStates.map((unit) => [unit.id, lastDay(previous)]));
 
-    for (const contract of contractsIn(at(start, "Sistema"), period)) ensureCharge(at(start, "Sistema"), contract, period);
+    for (const contract of contractsIn(at(start, "system"), period)) ensureCharge(at(start, "system"), contract, period);
 
     if (previous >= firstPeriod) {
       const receivedOn = minDate(dateIn(period, 3), today);
@@ -141,7 +142,7 @@ export function seedDemo(db: Db, today: IsoDate): void {
         db.insert(epmMailbox)
           .values({ receivedOn, subject: `Tu factura EPM de ${previous}, contrato ${bill.epmContract}`, body: renderEpmBill(bill) })
           .run();
-        if (!(property.openMonth && previous === lastClosed)) syncEpm(at(receivedOn, "Sistema"));
+        if (!(property.openMonth && previous === lastClosed)) syncEpm(at(receivedOn, "system"));
       }
       for (const bill of db.select().from(epmBills).where(and(isNull(epmBills.paidOn), eq(epmBills.period, previous))).all()) {
         const paidOn = addDays(bill.dueOn, -2 - Math.floor(noise(bill.id, "bill") * 14));
@@ -156,14 +157,14 @@ export function seedDemo(db: Db, today: IsoDate): void {
         events.push({
           date: moveIn,
           run: (date) => {
-            markUnitReady(at(date, "Administrador"), unit.id);
+            markUnitReady(at(date, "admin"), unit.id);
             const isShop = unit.seed.kind === "commercial";
             const entryReadings = advance(unit, null, readUpTo.get(unit.id)!, date);
             readUpTo.set(unit.id, date);
             const guarantee = isShop ? "deposit" : stay.person % 3 === 0 ? "insurance" : "cosigner";
             contractIds.set(
               stay,
-              createContract(at(date, "Administrador"), {
+              createContract(at(date, "admin"), {
                 unitId: unit.id,
                 tenantId: tenantIds[stay.person]!,
                 moveIn: date,
@@ -186,9 +187,9 @@ export function seedDemo(db: Db, today: IsoDate): void {
           run: (date) => {
             const values = advance(unit, stay, readUpTo.get(unit.id)!, date);
             readUpTo.set(unit.id, date);
-            registerExit(at(date, "Administrador"), contractIds.get(stay)!, { moveOut: date, reason: stay.exit!.reason, readings: values });
+            registerExit(at(date, "admin"), contractIds.get(stay)!, { moveOut: date, reason: stay.exit!.reason, readings: values });
             const readyOn = addDays(date, 9);
-            if (!unit.seed.underRepair && readyOn <= today) markUnitReady(at(readyOn, "Administrador"), unit.id);
+            if (!unit.seed.underRepair && readyOn <= today) markUnitReady(at(readyOn, "admin"), unit.id);
           },
         });
       }
@@ -206,7 +207,7 @@ export function seedDemo(db: Db, today: IsoDate): void {
             const rent = stay.extraIncrease
               ? Math.floor((offer.currentRent * (100 + offer.cpiPct + stay.extraIncrease)) / 100_000) * 1000
               : offer.suggestedRent;
-            renewContract(at(date, "Administrador"), id, { months: 12, monthlyRent: rent });
+            renewContract(at(date, "admin"), id, { months: 12, monthlyRent: rent });
           },
         });
       }
@@ -225,7 +226,7 @@ export function seedDemo(db: Db, today: IsoDate): void {
       for (const [property, propertyId] of propertyIds) {
         if (property.openMonth && period === lastClosed) continue;
         // Readings close on the first day of the month after.
-        saveReadings(at(addDays(end, 1), "Sistema"), propertyId, period, values.get(propertyId)!);
+        saveReadings(at(addDays(end, 1), "system"), propertyId, period, values.get(propertyId)!);
       }
     }
   }
@@ -233,7 +234,7 @@ export function seedDemo(db: Db, today: IsoDate): void {
   for (const { stay } of stays) {
     if (stay.leavesIn === undefined) continue;
     const noticeOn = addDays(today, -55);
-    registerNotice(at(noticeOn, "Administrador"), contractIds.get(stay)!, {
+    registerNotice(at(noticeOn, "admin"), contractIds.get(stay)!, {
       plannedMoveOut: addDays(today, stay.leavesIn),
       reason: "Se muda con su familia",
     });
@@ -252,13 +253,13 @@ export function seedDemo(db: Db, today: IsoDate): void {
 }
 
 function payMonth(
-  at: (date: IsoDate, actor: string) => Ctx,
+  at: (date: IsoDate, actor: Actor) => Ctx,
   tenantIds: number[],
   stays: { stay: StaySeed; moveOut: IsoDate | null }[],
   period: Period,
   today: IsoDate,
 ): void {
-  const { db } = at(today, "");
+  const { db } = at(today, "system");
   const monthsAgo = (Number(today.slice(0, 4)) - Number(period.slice(0, 4))) * 12 + Number(today.slice(5, 7)) - Number(period.slice(5, 7));
   for (const charge of listCharges(db, { period })) {
     const { stay } = stays.find((s) => tenantIds[s.stay.person] === charge.tenantId)!;
@@ -270,7 +271,7 @@ function payMonth(
     if (paidOn > today) continue;
     const half = stay.pays === "partial" && monthsAgo === 0;
     const method = (["transfer", "nequi", "pse", "transfer", "cash"] as const)[Math.floor(noise(charge.tenantId, "method") * 5)]!;
-    registerPayment(at(paidOn, "Auxiliar de cartera"), {
+    registerPayment(at(paidOn, "collector"), {
       chargeId: charge.id,
       paidOn,
       amount: half ? Math.round(charge.balance / 2 / 10_000) * 10_000 : charge.balance,

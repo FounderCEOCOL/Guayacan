@@ -2,6 +2,8 @@ import { TransactionRollbackError } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { activity } from "@/db/schema";
 import type { IsoDate } from "@/domain/dates";
+import { type Message, SpokenError } from "@/lib/i18n";
+import type { Actor } from "@/lib/roles";
 
 /** Everything a business operation needs from outside: the seed passes past dates here. */
 export interface Ctx {
@@ -9,11 +11,11 @@ export interface Ctx {
   today: IsoDate;
   /** Bogotá clock, "HH:MM". Only for the activity log. */
   time: string;
-  actor: string;
+  actor: Actor;
 }
 
-/** A business rule said no. Its message is written for the person using the app. */
-export class RuleError extends Error {}
+/** A business rule said no. */
+export class RuleError extends SpokenError {}
 
 export function inTransaction<T>(ctx: Ctx, work: (ctx: Ctx) => T): T {
   return ctx.db.transaction((tx) => work({ ...ctx, db: tx }));
@@ -39,7 +41,7 @@ export function dryRun<T>(ctx: Ctx, work: (ctx: Ctx) => T): T {
 export function logActivity(
   ctx: Ctx,
   kind: (typeof activity.$inferInsert)["kind"],
-  summary: string,
+  summary: Message,
   link = "",
 ): void {
   ctx.db
