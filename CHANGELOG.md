@@ -1,0 +1,13 @@
+# Changelog
+
+Follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+## [Unreleased]
+
+- 2026-12-30 (`feat`): **Ready to publish.** `scripts/deploy.sh` and
+  `ecosystem.config.cjs` (staged build, swap, health check, rollback), and
+  the author's name and LinkedIn on the "Cómo está hecho" page.
+- 2026-12-29 (`feat`): **First version.** Façade login with "Vista previa", one private
+  database per visitor, contracts with move-in, renewal, notice and move-out, EPM bill
+  reader and split per unit, meter readings, collections, tenants, properties, roles,
+  activity log, and a page in Spanish and English on how it is built.

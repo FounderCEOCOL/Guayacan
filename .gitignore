@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.next-staging/
+.next.prev/
+data/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+coverage/
+.next.failed/

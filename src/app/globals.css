@@ -1,0 +1,174 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #16211b;
+  --color-ink-2: #47554d;
+  --color-ink-3: #64726a;
+  --color-paper: #f3f5f1;
+  --color-surface: #ffffff;
+  --color-line: #d9dfd9;
+  --color-line-soft: #e9ede8;
+  --color-night: #0b2a20;
+  --color-night-2: #153a2d;
+  --color-brand: #0c6144;
+  --color-brand-dark: #094a34;
+  --color-leaf: #e2f1e9;
+  --color-leaf-ink: #0b5239;
+  --color-bloom: #f5c518;
+  --color-bloom-soft: #fff3cc;
+  --color-bloom-ink: #7a5200;
+  --color-brick: #ad3b1c;
+  --color-brick-soft: #fbe9e3;
+  --color-brick-ink: #8f2e13;
+  --color-sky: #e4edf8;
+  --color-sky-ink: #1d5490;
+  --color-mist: #ebefea;
+
+  --color-paid: #0f8a5f;
+  --color-owed: #d9a400;
+  --color-energy: #e0a100;
+  --color-water: #2a78d6;
+  --color-gas: #1baf7a;
+  --color-shared: #4a3aa7;
+
+  --font-sans: var(--font-hanken), system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer base {
+  button:not(:disabled),
+  select,
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  button,
+  a,
+  input,
+  select {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  dialog {
+    margin: auto;
+  }
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility control {
+  width: 100%;
+  min-height: 2.5rem;
+  border: 1px solid #b9c3bb;
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9375rem;
+  color: var(--color-ink);
+  &:hover {
+    border-color: #8d9a90;
+  }
+  &:focus-visible {
+    outline-offset: 0;
+    border-color: var(--color-brand);
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--color-brick);
+  }
+  &:disabled {
+    background: var(--color-mist);
+    color: var(--color-ink-3);
+  }
+}
+
+/* Tables: the main surface of the app. */
+@utility data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  & th {
+    padding: 0.625rem 0.75rem;
+    text-align: left;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-ink-3);
+    border-bottom: 1px solid var(--color-line);
+    white-space: nowrap;
+  }
+  & td {
+    padding: 0.6875rem 0.75rem;
+    border-bottom: 1px solid var(--color-line-soft);
+    vertical-align: top;
+  }
+  & tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  & :is(th, td):first-child {
+    padding-left: 1.25rem;
+  }
+  & :is(th, td):last-child {
+    padding-right: 1.25rem;
+  }
+  & .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  & tfoot td {
+    border-top: 1px solid var(--color-line);
+    border-bottom: 0;
+    font-weight: 600;
+  }
+}
+
+@keyframes cabin {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+  body {
+    background: white;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
