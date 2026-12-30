@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
-const scriptSrc = ["'self'", "'unsafe-inline'"];
+// Cloudflare adds its cookieless visit counter to every page it serves.
+const scriptSrc = ["'self'", "'unsafe-inline'", "https://static.cloudflareinsights.com"];
 // React's development tooling needs eval; production never gets it.
 if (process.env.NODE_ENV !== "production") scriptSrc.push("'unsafe-eval'");
 

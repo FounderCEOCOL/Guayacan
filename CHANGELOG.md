@@ -4,6 +4,9 @@ Follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+- 2026-12-30 (`fix`): **Plain http moves to https**, so no visit travels unencrypted. The
+  content policy also lets Cloudflare's visit counter load instead of leaving errors
+  in the console.
 - 2026-12-30 (`ui`): **The logo.** The "y" of Guayacán is the trunk and the crown
   blooms above it. The browser tab carries the same letter on its own.
 - 2026-12-30 (`feat`): **Ready to publish.** `scripts/deploy.sh` and
