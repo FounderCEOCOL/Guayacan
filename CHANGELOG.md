@@ -4,6 +4,10 @@ Follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+- 2026-12-30 (`ui`): **A new login.** A guayacán in bloom over Medellín, on video,
+  dissolves into the white panel, with the headline in translucent letters over it.
+  Phones, reduced motion and data saving get the photo and never download the video,
+  and a button pauses it. The drawn hillside is gone.
 - 2026-12-30 (`fix`): **Plain http moves to https**, so no visit travels unencrypted. The
   content policy also lets Cloudflare's visit counter load instead of leaving errors
   in the console.
