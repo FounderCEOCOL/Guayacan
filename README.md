@@ -59,9 +59,11 @@ src/app/        Next.js pages and server actions (input goes through Zod)
   Copies expire after 2 idle hours and are capped in number (150) and size (4 MB).
 - **Demo data that never looks old.** The template is rebuilt every day by replaying
   two years of business through the same functions the screens call.
-- **Two languages, one source.** The Spanish text is the key and `src/lib/en.ts` holds
-  its English twin: a text without one does not compile. The history is stored as data
-  (what happened, how much, when), so old entries read well in both.
+- **Two languages, one source.** Browsers in English open the app in English, the rest
+  in Spanish, and the button at the top right changes it. The Spanish text is the key
+  and `src/lib/en.ts` holds its English twin: a text without one does not compile. The
+  history is stored as data (what happened, how much, when), so old entries read well
+  in both.
 - **The exit preview is the exit.** It runs the real operation inside a transaction
   that rolls back.
 

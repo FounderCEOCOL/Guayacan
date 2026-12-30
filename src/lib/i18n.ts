@@ -5,6 +5,9 @@ export const LANGS = ["es", "en"] as const;
 export type Lang = (typeof LANGS)[number];
 export const isLang = (value: unknown): value is Lang => (LANGS as readonly unknown[]).includes(value);
 
+/** Browsers list their languages by preference. English when theirs comes first, Spanish for everyone else. */
+export const preferredLang = (accepted: string | null): Lang => (/^\s*en\b/i.test(accepted ?? "") ? "en" : "es");
+
 /** A Spanish text of the interface. One without its English twin does not compile. */
 export type Text = keyof typeof EN;
 export const isText = (value: string): value is Text => Object.hasOwn(EN, value);

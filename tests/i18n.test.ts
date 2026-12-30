@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { activity, chargeItems } from "@/db/schema";
 import { type SyncResult, syncEpm } from "@/features/utilities";
 import { EN } from "@/lib/en";
-import { type Text, SpokenError, i18n } from "@/lib/i18n";
+import { type Text, SpokenError, i18n, preferredLang } from "@/lib/i18n";
 import { demoCtx } from "./helpers";
 
 const es = i18n("es");
@@ -21,6 +21,11 @@ describe("languages", () => {
     expect([es.shortDate("2026-03-05"), en.shortDate("2026-03-05")]).toEqual(["5 mar 2026", "Mar 5, 2026"]);
     expect([es.longDate("2026-03-05"), en.longDate("2026-03-05")]).toEqual(["5 de marzo de 2026", "March 5, 2026"]);
     expect([es.count(1, "day"), en.count(2, "person")]).toEqual(["1 día", "2 people"]);
+  });
+
+  it("opens in English for browsers in English and in Spanish for the rest", () => {
+    for (const accepted of ["en-US,en;q=0.9,es;q=0.8", "en-CA", "EN"]) expect(preferredLang(accepted), accepted).toBe("en");
+    for (const accepted of ["es-CO,es;q=0.9,en;q=0.8", "fr-FR,fr;q=0.9,en;q=0.8", "pt-BR", "*", "", null]) expect(preferredLang(accepted), String(accepted)).toBe("es");
   });
 
   it("never reads a value as a template", () => {

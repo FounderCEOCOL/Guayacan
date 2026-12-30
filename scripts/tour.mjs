@@ -168,9 +168,11 @@ check(!page.url().includes("lang") && /Payment of \$[\d,]+ from/.test(await text
 await shot("actividad-en");
 await go("/cobros?ver=cartera&lang=es");
 
-const other = await browser.newContext();
+const other = await browser.newContext({ locale: "en-CA" });
 const stranger = await other.newPage();
 await stranger.goto(`${base}/login`);
+check(await stranger.getByRole("button", { name: "Live preview" }).isVisible(), "a browser in English opens the app in English on its own");
+await stranger.goto(`${base}/login?lang=es`);
 await stranger.getByRole("button", { name: "Vista previa" }).click();
 await stranger.waitForURL("**/panel");
 await stranger.goto(`${base}/inquilinos?buscar=lucia+prueba`);

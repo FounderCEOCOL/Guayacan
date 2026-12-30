@@ -4,6 +4,8 @@ Follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+- 2026-12-30 (`feat`): **English on its own for browsers in English.** Everyone else
+  starts in Spanish. The button and `?lang=` links still win, and are remembered.
 - 2026-12-30 (`feat`): **Spanish and English.** A round button at the top right of the
   login and of every page changes the whole app, history and lease document included, and
   the browser remembers it. A link ending in `?lang=en` opens in English. It takes the
