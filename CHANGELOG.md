@@ -4,6 +4,8 @@ Follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+- 2026-12-30 (`ui`): **The logo.** The "y" of Guayacán is the trunk and the crown
+  blooms above it. The browser tab carries the same letter on its own.
 - 2026-12-30 (`feat`): **Ready to publish.** `scripts/deploy.sh` and
   `ecosystem.config.cjs` (staged build, swap, health check, rollback), and
   the author's name and LinkedIn on the "Cómo está hecho" page.
