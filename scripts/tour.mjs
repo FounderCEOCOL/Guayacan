@@ -6,7 +6,8 @@ import { firefox } from "playwright";
 const base = process.argv[2] ?? "http://127.0.0.1:3010";
 const shots = process.argv[3];
 const browser = await firefox.launch();
-const context = await browser.newContext({ viewport: { width: 1360, height: 860 }, locale: "es-CO" });
+// Reduced motion leaves out the login video, whose download never lets the network go quiet.
+const context = await browser.newContext({ viewport: { width: 1360, height: 860 }, locale: "es-CO", reducedMotion: "reduce" });
 const page = await context.newPage();
 page.setDefaultTimeout(15_000);
 const problems = [];
