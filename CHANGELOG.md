@@ -4,6 +4,9 @@ Follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+- 2027-01-01 (`fix`): **The dashboard keeps its right margin on narrow phones.** The chart
+  and the tables below the figures ran up to the edge of the screen. The walkthrough now
+  checks it at three phone widths.
 - 2026-12-30 (`feat`): **English on its own for browsers in English.** Everyone else
   starts in Spanish. The button and `?lang=` links still win, and are remembered.
 - 2026-12-30 (`feat`): **Spanish and English.** A round button at the top right of the

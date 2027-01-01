@@ -30,7 +30,7 @@ export default async function DashboardPage() {
         <Stat label={t("Ocupación")} value={t("{a} de {b}", { a: data.units.rented, b: data.units.total })} detail={count(data.units.ready, "freeUnit")} href="/inmuebles" />
         <Stat label={t("Contratos por atender")} value={String(data.attention.length)} detail={t("Vencen, se prorrogaron o tienen preaviso")} href="/contratos?estado=atender" />
       </div>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-5">
           <Panel title={t("Facturado por mes")}>
             <CollectionsChart months={data.months} />

@@ -179,7 +179,12 @@ await stranger.goto(`${base}/inquilinos?buscar=lucia+prueba`);
 check((await stranger.locator("main").innerText()).includes("Nadie coincide"), "another visitor does not see these changes");
 await other.close();
 
-await page.setViewportSize({ width: 390, height: 844 });
+for (const width of [320, 360, 390]) {
+  await page.setViewportSize({ width, height: 844 });
+  await go("/panel");
+  const margin = await page.evaluate(() => Math.min(...[...document.querySelectorAll("main section")].map((box) => document.documentElement.clientWidth - box.getBoundingClientRect().right)));
+  check(margin >= 15.5, `the dashboard keeps its right margin on a ${width}px phone`);
+}
 for (const [name, url] of [["movil-panel", "/panel"], ["movil-cobros", "/cobros"], ["movil-contrato", "/contratos/1"], ["movil-lecturas", "/servicios/lecturas?inmueble=4"], ["movil-acerca", "/acerca"]]) {
   await go(url);
   await shot(name);
