@@ -43,6 +43,20 @@ async function speak(current, other, name, proof) {
 }
 check(await speak("Idioma", "en", "English", "Live preview"), "the language button puts the login in English");
 check(await speak("Language", "es", "Español", "Vista previa"), "and back in Spanish");
+{
+  const moving = await browser.newPage({ viewport: { width: 1360, height: 860 }, reducedMotion: "no-preference" });
+  await moving.clock.install();
+  await moving.goto(`${base}/login`);
+  const turns = [];
+  for (const name of ["guayacan", "system", "medellin", "guayacan"]) {
+    // One loop to start the download of the next video and another to end the turn.
+    if (turns.length) for (let loop = 0; loop < 2; loop += 1) await moving.clock.runFor(8_000);
+    const shown = moving.locator(`video[class*="shown"]:has(source[src*="${name}"])`);
+    turns.push(await shown.waitFor().then(() => true, () => false));
+  }
+  check(turns.every(Boolean), "the three login videos take turns and start over");
+  await moving.close();
+}
 await page.getByLabel("Correo").fill("alguien@example.com");
 await page.getByLabel("Contraseña").fill("nada");
 await page.getByRole("button", { name: "Iniciar sesión" }).click();

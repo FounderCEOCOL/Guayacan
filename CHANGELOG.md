@@ -4,6 +4,11 @@ Follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+- 2027-01-01 (`ui`): **Three videos take turns behind the login**: the guayacán, the app
+  on a desk registering a payment and Medellín at dusk. Each plays its 8-second loop twice
+  and dissolves into the next in 2 seconds. Only one plays at a time, and each downloads
+  halfway through the turn before its own, so a quick visit still downloads one. Phones,
+  reduced motion and data saving keep the photo.
 - 2027-01-01 (`fix`): **The dashboard keeps its right margin on narrow phones.** The chart
   and the tables below the figures ran up to the edge of the screen. The walkthrough now
   checks it at three phone widths.

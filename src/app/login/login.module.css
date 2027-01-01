@@ -1,4 +1,4 @@
-/* The login: a photo or video that dissolves into the white panel. */
+/* The login: a photo, or videos in turns, that dissolves into the white panel. */
 .login {
   --panel: clamp(25rem, 38vw, 37.5rem);
   --gap: clamp(0.875rem, 2.6vh, 1.75rem);
@@ -31,14 +31,19 @@
     object-fit: cover;
     object-position: 50% 8%;
   }
+  /* The next video dissolves in on top. The one leaving stays whole underneath until
+     it is covered, so the photo never shows through. */
   & video {
     opacity: 0;
-    transition: opacity 0.6s;
+    transition: opacity 0s 2s;
   }
-  & .ready {
+  & .shown {
+    z-index: 1;
     opacity: 1;
+    transition: opacity 2s ease-in-out;
   }
   & i {
+    z-index: 2;
     display: none;
   }
 }
@@ -68,6 +73,12 @@
     & img,
     & video {
       object-position: 76% 50%;
+    }
+    & .system {
+      object-position: 45% 50%;
+    }
+    & .medellin {
+      object-position: 70% 50%;
     }
     & i {
       display: block;
